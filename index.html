@@ -13,7 +13,7 @@
 <style>
 :root{--bg:#f4f6f4;--card:#fff;--ink:#18231d;--muted:#6d7b72;--line:#e1e8e2;--green:#1d8052;--dark:#14271f;--red:#c34d4d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
-header{background:var(--dark);color:white;padding:22px 18px 18px;border-radius:0 0 22px 22px}
+header{background:var(--dark);color:white;padding:calc(22px + env(safe-area-inset-top)) 18px 18px;border-radius:0 0 22px 22px}
 .brand{font-size:23px;font-weight:850;letter-spacing:.4px}.sub{font-size:11px;letter-spacing:1.2px;color:#b9cbbf;margin-top:3px}
 .wrap{max-width:720px;margin:auto;padding:14px}.hero{margin-top:16px;background:#203b2e;border:1px solid #42604e;border-radius:16px;padding:17px}
 .small{font-size:12px;color:var(--muted)}.hero .small{color:#bfd0c4}.big{font-size:28px;font-weight:800;margin:6px 0 14px;letter-spacing:-.6px}
@@ -30,10 +30,12 @@ input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:
 footer{font-size:11px;color:var(--muted);line-height:1.6;padding:8px 3px}
 .hidden{display:none!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(min-width:600px){.wrap{padding:20px}.hero{padding:22px}}
+/* High contrast summary */
+.hero{background:#1d392d;color:#fff}.hero .small{color:#d1e5da}.hero .big{color:#fff;font-size:clamp(28px,7.5vw,34px);font-variant-numeric:tabular-nums}.hero .stat b{color:#fff;font-size:clamp(15px,4.3vw,19px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.hero .stat b.pos{color:#86efac}.hero .stat b.neg{color:#ffb4b4}.hero .stat{border-color:#526d60}:root{--muted:#53655a;--line:#d5dfd7}
 </style>
 </head>
 <body>
-<header><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.0</div></header>
+<header><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.1</div></header>
 <main class="wrap">
 <section class="hero">
  <div class="small">나의 순자산</div><div class="big" id="net">0원</div>
@@ -48,7 +50,7 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;padding:8px 3px}
  <button class="active" data-tab="stocks">주식관리</button><button data-tab="assets">전체자산</button><button data-tab="trades">거래내역</button><button data-tab="goals">2030 목표</button><button data-tab="backup">백업</button>
 </nav>
 <section id="stocks" class="tab">
- <div class="row"><h2>보유 종목</h2><span class="pill" id="stockCount">2개 종목</span></div>
+ <div class="row"><h2>보유 종목</h2><span class="pill" id="stockCount">0개 종목</span></div>
  <div id="stockList"></div>
  <div class="card">
   <h2>종목 추가</h2>
@@ -102,10 +104,7 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;padding:8px 3px}
 </main>
 <script>
 const KEY='myasset_v1_data';
-const seed={stocks:[
- {id:'komipharm',name:'코미팜',qty:2569,avg:8470,price:0,target:0},
- {id:'mezzion',name:'메지온',qty:38,avg:76521,price:0,target:0}
-],assets:[],trades:[],goal:0};
+const seed={stocks:[],assets:[],trades:[],goal:0};
 let data=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&Array.isArray(x.stocks)?x:structuredClone(seed)}catch(e){return structuredClone(seed)}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
