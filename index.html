@@ -32,10 +32,37 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;padding:8px 3px}
 @media(min-width:600px){.wrap{padding:20px}.hero{padding:22px}}
 /* High contrast summary */
 .hero{background:#1d392d;color:#fff}.hero .small{color:#d1e5da}.hero .big{color:#fff;font-size:clamp(28px,7.5vw,34px);font-variant-numeric:tabular-nums}.hero .stat b{color:#fff;font-size:clamp(15px,4.3vw,19px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.hero .stat b.pos{color:#86efac}.hero .stat b.neg{color:#ffb4b4}.hero .stat{border-color:#526d60}:root{--muted:#53655a;--line:#d5dfd7}
+
+/* Asset analysis – 1.2 */
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+nav button{padding:12px 5px;min-height:44px}
+@media(min-width:600px){nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.analysis-title{font-size:18px;margin:18px 0 8px}
+.analysis-card h2{margin:0 0 14px}
+.analysis-card p{line-height:1.55}
+.analysis-amount{font-size:clamp(20px,6vw,28px);font-weight:800;letter-spacing:-.5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.analysis-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.analysis-metrics>div{background:#eff5f0;border-radius:11px;padding:11px;min-width:0}
+.analysis-metrics b{display:block;margin-top:5px;font-size:clamp(14px,4vw,18px);overflow-wrap:anywhere}
+.chart-year{width:auto;min-width:90px;padding:8px 10px}
+.chart-svg{width:100%;height:auto;display:block;margin-top:6px}
+.chart-note{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.donut-wrap{display:grid;place-items:center;margin:18px 0 20px}
+.donut{width:min(200px,70vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#e5ede7}
+.donut-center{width:70%;aspect-ratio:1;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donut-center b{font-size:20px}
+.legend-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.legend-row:last-child{border-bottom:0}.legend-swatch{width:12px;height:12px;border-radius:3px}
+.legend-row b{font-variant-numeric:tabular-nums}.legend-row .small{margin-top:3px}
+.month-record{padding:12px 0;border-bottom:1px solid var(--line)}
+.month-record:last-child{border-bottom:0}.month-record .value{font-size:16px;overflow-wrap:anywhere}
+.record-actions{display:flex;gap:6px;flex-shrink:0}.record-actions button{min-height:40px;padding:9px 12px}
+.notice{background:#fff6e1;border:1px solid #eddaae;color:#75500f;border-radius:10px;padding:10px;font-size:12px;line-height:1.5}
+.analysis-status{min-height:18px;margin:8px 0 0;color:var(--green);font-size:13px;font-weight:650}
 </style>
 </head>
 <body>
-<header><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.1</div></header>
+<header><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.2</div></header>
 <main class="wrap">
 <section class="hero">
  <div class="small">나의 순자산</div><div class="big" id="net">0원</div>
@@ -47,7 +74,7 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;padding:8px 3px}
  </div>
 </section>
 <nav>
- <button class="active" data-tab="stocks">주식관리</button><button data-tab="assets">전체자산</button><button data-tab="trades">거래내역</button><button data-tab="goals">2030 목표</button><button data-tab="backup">백업</button>
+ <button class="active" data-tab="stocks">주식관리</button><button data-tab="assets">전체자산</button><button data-tab="trades">거래내역</button><button data-tab="analysis">자산분석</button><button data-tab="goals">2030 목표</button><button data-tab="backup">백업</button>
 </nav>
 <section id="stocks" class="tab">
  <div class="row"><h2>보유 종목</h2><span class="pill" id="stockCount">0개 종목</span></div>
@@ -81,6 +108,41 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;padding:8px 3px}
  </div>
  <div id="tradeList"></div>
 </section>
+
+<section id="analysis" class="tab hidden">
+ <h2 class="analysis-title">자산분석</h2>
+ <div class="card analysis-card">
+  <div class="row"><h2>월별 순자산 추이</h2><select id="chartYear" class="chart-year" aria-label="그래프 연도"></select></div>
+  <div class="small" id="latestMonth">최근 기록</div>
+  <div class="analysis-amount" id="latestNet">기록 없음</div>
+  <div class="analysis-metrics">
+   <div><span class="small">전월 대비 증감액</span><b id="monthDelta">—</b></div>
+   <div><span class="small">전월 대비 증감률</span><b id="monthRate">—</b></div>
+  </div>
+  <div id="netChart"></div>
+  <p class="chart-note">저장된 월별 순자산 기준 · 미기록 월은 제외 (단위: 만원)</p>
+  <p class="chart-note">증감률은 전월 순자산이 양수일 때만 표시합니다. 투자 수익률과는 다릅니다.</p>
+ </div>
+ <div class="card analysis-card">
+  <h2>현재 자산 구성</h2>
+  <div class="small">총자산 (부채 제외)</div>
+  <div class="analysis-amount" id="allocationTotal">0원</div>
+  <div class="notice hidden" id="priceWarning"></div>
+  <div class="donut-wrap"><div class="donut" id="assetDonut" role="img" aria-label="자산 비중"><div class="donut-center"><b id="donutPercent">—</b><span class="small" id="donutLabel">자산 비중</span></div></div></div>
+  <div id="allocationLegend"></div>
+  <p class="chart-note">주식관리 탭의 종목은 주식으로 합산하며, 전체자산 탭의 자산 종류는 입력한 분류를 사용합니다. 동일 자산을 중복 등록하지 마세요.</p>
+ </div>
+ <div class="card analysis-card" id="monthEditor">
+  <h2>월별 자산 기록</h2>
+  <div class="field"><label for="recordMonth">기록할 월 (연-월)</label><input type="month" id="recordMonth" required></div>
+  <div class="field"><label for="recordNet">순자산 (원)</label><input type="number" step="1" inputmode="numeric" id="recordNet" placeholder="총자산 - 총부채"></div>
+  <button class="full" id="fillCurrentNet">이번 달 현재 순자산 불러오기</button>
+  <button class="primary full" id="saveMonth">월별 기록 저장</button>
+  <p class="chart-note">직접 저장한 값만 기록됩니다. 같은 월은 수정할 수 있으며 과거 기록은 현재 자산을 변경하지 않습니다.</p>
+  <p class="analysis-status" id="recordStatus" role="status"></p>
+ </div>
+ <div class="card analysis-card"><h2>저장된 월별 기록</h2><div id="monthList"></div></div>
+</section>
 <section id="goals" class="tab hidden">
  <h2>2030년 투자 목표</h2>
  <div class="card">
@@ -104,9 +166,9 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;padding:8px 3px}
 </main>
 <script>
 const KEY='myasset_v1_data';
-const seed={stocks:[],assets:[],trades:[],goal:0};
+const seed={stocks:[],assets:[],trades:[],goal:0,monthly:[]};
 let data=load();
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&Array.isArray(x.stocks)?x:structuredClone(seed)}catch(e){return structuredClone(seed)}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&Array.isArray(x.stocks)?normalizeMonthly(x):structuredClone(seed)}catch(e){return structuredClone(seed)}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 const won=n=>Math.round(Number(n)||0).toLocaleString('ko-KR')+'원';
 const num=n=>Number(n)||0;
@@ -121,6 +183,7 @@ function render(){
  document.getElementById('tradeList').innerHTML=data.trades.slice().reverse().map(x=>`<div class="item row"><div><b>${esc(x.name)} · ${x.type}</b><div class="small">${x.date} · ${x.qty}주 × ${won(x.price)}</div></div><b>${won(x.qty*x.price)}</b></div>`).join('')||'<div class="empty">거래내역이 없습니다.</div>';
  document.getElementById('goalAmount').value=data.goal||'';const pct=data.goal>0?Math.max(0,Math.min(100,t.net/data.goal*100)):0;document.getElementById('goalProgress').textContent=data.goal>0?pct.toFixed(1)+'%':'목표 미설정';document.getElementById('goalBar').style.width=pct+'%';
  document.getElementById('targetList').innerHTML=data.stocks.filter(s=>s.target>0).map(s=>`<div class="item row"><span>${esc(s.name)}</span><b>${won(s.target)}</b></div>`).join('')||'<p class="small">설정된 목표주가가 없습니다.</p>';
+ renderAnalysis(t);
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));render()});
@@ -133,8 +196,125 @@ document.getElementById('addTrade').onclick=()=>{const id=document.getElementByI
 document.getElementById('saveGoal').onclick=()=>{data.goal=num(document.getElementById('goalAmount').value);save()};
 document.getElementById('saveTarget').onclick=()=>{const s=data.stocks.find(x=>x.id===document.getElementById('targetStock').value);if(s){s.target=num(document.getElementById('targetPrice').value);save();document.getElementById('targetPrice').value=''}};
 document.getElementById('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-asset-backup.json';a.click();URL.revokeObjectURL(a.href)};
-document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.stocks)||!Array.isArray(x.assets)||!Array.isArray(x.trades))throw Error();data=x;save();alert('백업 데이터를 복원했습니다.')}catch(err){alert('올바른 MY ASSET 백업 파일이 아닙니다.')}e.target.value=''};
-document.getElementById('clearData').onclick=()=>{if(confirm('모든 자산과 거래내역을 삭제하고 초기 상태로 되돌릴까요?')){data=structuredClone(seed);save()}};
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.stocks)||!Array.isArray(x.assets)||!Array.isArray(x.trades))throw Error();data=normalizeMonthly(x);save();alert('백업 데이터를 복원했습니다.')}catch(err){alert('올바른 MY ASSET 백업 파일이 아닙니다.')}e.target.value=''};
+document.getElementById('clearData').onclick=()=>{if(confirm('모든 자산, 거래내역과 월별 기록을 삭제하고 초기 상태로 되돌릴까요?')){data=structuredClone(seed);save()}};
+
+// Monthly history lives in the original data object and backup file.
+function validMonth(m){return typeof m==='string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(m)}
+function normalizeMonthly(x){
+ const byMonth=new Map();
+ if(Array.isArray(x.monthly))for(const r of x.monthly){
+  if(r && validMonth(r.month) && typeof r.net==='number' && Number.isSafeInteger(r.net))byMonth.set(r.month,{month:r.month,net:r.net});
+ }
+ return {...x,monthly:[...byMonth.values()].sort((a,b)=>a.month.localeCompare(b.month))};
+}
+const el=id=>document.getElementById(id);
+function localMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function previousMonth(m){const [y,n]=m.split('-').map(Number);return n===1?(y-1)+'-12':y+'-'+String(n-1).padStart(2,'0')}
+function signedWon(n){return (n>0?'+':'')+won(n)}
+function compareMonth(r){
+ const prev=data.monthly.find(x=>x.month===previousMonth(r.month));
+ if(!prev)return {delta:null,rate:null};
+ return {delta:r.net-prev.net,rate:prev.net>0?(r.net-prev.net)/prev.net*100:null};
+}
+function setMetric(id,value,number){const e=el(id);e.textContent=value;e.className=number>0?'pos':number<0?'neg':''}
+function rateText(n){return (n>0?'+':'')+n.toFixed(1)+'%'}
+function renderAnalysis(t){
+ const rows=data.monthly||[], latest=rows[rows.length-1];
+ el('latestMonth').textContent=latest?latest.month+' 최근 저장 기록':'최근 저장 기록';
+ el('latestNet').textContent=latest?won(latest.net):'기록 없음';
+ const cmp=latest?compareMonth(latest):{delta:null,rate:null};
+ setMetric('monthDelta',cmp.delta===null?'—':signedWon(cmp.delta),cmp.delta);
+ setMetric('monthRate',cmp.rate===null?'—':rateText(cmp.rate),cmp.rate);
+ const years=[...new Set([localMonth().slice(0,4),...rows.map(r=>r.month.slice(0,4))])].sort().reverse();
+ const currentYear=el('chartYear').value;
+ el('chartYear').innerHTML=years.map(y=>'<option value="'+y+'">'+y+'년</option>').join('');
+ el('chartYear').value=years.includes(currentYear)?currentYear:latest?latest.month.slice(0,4):years[0];
+ renderNetChart();
+ renderAllocation(t);
+ el('monthList').innerHTML=rows.slice().reverse().map(r=>{
+  const c=compareMonth(r), color=c.delta>0?'pos':c.delta<0?'neg':'muted';
+  return '<div class="month-record"><div class="row"><div style="min-width:0"><div class="small">'+r.month+'</div><div class="value">'+won(r.net)+'</div></div><div class="record-actions"><button data-edit-month="'+r.month+'">수정</button><button class="danger" data-delete-month="'+r.month+'">삭제</button></div></div><div class="small '+color+'" style="margin-top:6px">'+(c.delta===null?'전월 기록 없음':'전월 대비 '+signedWon(c.delta)+(c.rate===null?' · 증감률 미표시':' ('+rateText(c.rate)+')'))+'</div></div>';
+ }).join('')||'<div class="empty">아직 저장한 월별 기록이 없습니다.</div>';
+}
+function renderNetChart(){
+ const year=el('chartYear').value, rows=(data.monthly||[]).filter(r=>r.month.startsWith(year+'-'));
+ if(!rows.length){el('netChart').innerHTML='<div class="empty">이 연도에 저장된 기록이 없습니다.</div>';return}
+ const W=340,H=208,L=66,R=12,T=14,B=30;
+ const vals=rows.map(r=>r.net/10000);
+ let low=Math.min(...vals,0),high=Math.max(...vals,0);
+ if(high===low)high=1;
+ const rough=(high-low)/4, exp=10**Math.floor(Math.log10(rough)), scale=rough/exp;
+ const step=(scale<=1?1:scale<=2?2:scale<=5?5:10)*exp;
+ low=Math.floor(low/step)*step;high=Math.ceil(high/step)*step;
+ if(high===low)high=low+step;
+ const px=m=>L+(Number(m.slice(5))-1)*(W-L-R)/11;
+ const py=v=>T+(high-v)*(H-T-B)/(high-low);
+ const fmt=v=>Number(v.toPrecision(8)).toLocaleString('ko-KR',{maximumFractionDigits:4});
+ let svg='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+year+'년 월별 순자산 그래프">';
+ for(let i=0;i<=Math.round((high-low)/step);i++){
+  const v=low+i*step,y=py(v);
+  svg+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="'+(Math.abs(v)<step/100?'#a6b6aa':'#e4eae5')+'"/><text x="'+(L-7)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="#53655a">'+fmt(v)+'</text>';
+ }
+ for(let m=1;m<=12;m++){
+  const x=px(year+'-'+String(m).padStart(2,'0'));
+  svg+='<text x="'+x+'" y="'+(H-10)+'" text-anchor="middle" font-size="9" fill="#53655a">'+m+'</text>';
+ }
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],b=rows[i];
+  if(previousMonth(b.month)===a.month)svg+='<line x1="'+px(a.month)+'" y1="'+py(a.net/10000)+'" x2="'+px(b.month)+'" y2="'+py(b.net/10000)+'" stroke="#1d8052" stroke-width="2.8" stroke-linecap="round"/>';
+ }
+ for(const r of rows)svg+='<circle cx="'+px(r.month)+'" cy="'+py(r.net/10000)+'" r="4.3" fill="#1d8052" stroke="#fff" stroke-width="1.5"><title>'+r.month+' · '+won(r.net)+'</title></circle>';
+ el('netChart').innerHTML=svg+'</svg>';
+}
+function renderAllocation(t){
+ const grouped=new Map();
+ function add(name,amount){if(Number.isFinite(amount)&&amount>0)grouped.set(name,(grouped.get(name)||0)+amount)}
+ add('주식관리 종목',t.stock);
+ for(const a of data.assets)if(a.kind==='asset')add(String(a.category||'기타'),Number(a.amount));
+ const items=[...grouped].sort((a,b)=>b[1]-a[1]);
+ const sum=items.reduce((n,x)=>n+x[1],0);
+ const colors=['#1b7950','#457dba','#dd9b38','#8368ac','#359b91','#bd6b72','#8b9c43','#557078','#9b784c','#6c80cf','#bb638f','#469b62','#929ba4'];
+ let start=0;
+ const segments=items.map((x,i)=>{const end=i===items.length-1?100:start+x[1]/sum*100;const part=colors[i%colors.length]+' '+start+'% '+end+'%';start=end;return part});
+ el('allocationTotal').textContent=won(t.total);
+ el('assetDonut').style.background=segments.length?'conic-gradient('+segments.join(',')+')':'#e5ede7';
+ el('assetDonut').setAttribute('aria-label',items.length?items.map(x=>x[0]+' '+(x[1]/sum*100).toFixed(1)+'%').join(', '):'자산 없음');
+ el('donutPercent').textContent=items.length?(items[0][1]/sum*100).toFixed(1)+'%':'—';
+ el('donutLabel').textContent=items.length?items[0][0]:'자산 비중';
+ el('allocationLegend').innerHTML=items.map((x,i)=>'<div class="legend-row"><span class="legend-swatch" style="background:'+colors[i%colors.length]+'"></span><div><b>'+esc(x[0])+'</b><div class="small">'+won(x[1])+'</div></div><b>'+(x[1]/sum*100).toFixed(1)+'%</b></div>').join('')||'<div class="empty">등록한 평가금액이 없습니다.</div>';
+ const missing=data.stocks.filter(s=>s.qty>0&&!(s.price>0)).length;
+ el('priceWarning').classList.toggle('hidden',!missing);
+ el('priceWarning').textContent=missing?'현재가 미입력 종목 '+missing+'개가 있어 자산 구성 및 순자산이 실제와 다를 수 있습니다.':'';
+}
+el('recordMonth').value=localMonth();
+el('recordMonth').onchange=()=>{
+ const r=data.monthly.find(x=>x.month===el('recordMonth').value);
+ el('recordNet').value=r?r.net:'';
+ el('recordStatus').textContent=r?'기존 기록을 수정할 수 있습니다.':'';
+};
+el('chartYear').onchange=renderNetChart;
+el('fillCurrentNet').onclick=()=>{
+ if(data.stocks.some(s=>s.qty>0&&!(s.price>0))&&!confirm('현재가 미입력 종목은 평가금액에 반영되지 않습니다. 그래도 불러올까요?'))return;
+ el('recordMonth').value=localMonth();
+ el('recordNet').value=Math.round(totals().net);
+ el('recordStatus').textContent='현재 순자산을 불러왔습니다. 저장 버튼을 눌러 확정하세요.';
+};
+el('saveMonth').onclick=()=>{
+ const month=el('recordMonth').value,raw=el('recordNet').value,net=Number(raw);
+ if(!validMonth(month)||raw.trim()===''||!Number.isSafeInteger(net))return alert('월과 순자산 금액(정수 원 단위)을 확인해 주세요.');
+ if(data.monthly.some(r=>r.month===month)&&!confirm(month+'의 기존 기록을 수정할까요?'))return;
+ data.monthly=[...data.monthly.filter(r=>r.month!==month),{month,net}].sort((a,b)=>a.month.localeCompare(b.month));
+ save();
+ el('chartYear').value=month.slice(0,4);renderNetChart();
+ el('recordStatus').textContent=month+' 기록을 저장했습니다.';
+};
+el('monthList').addEventListener('click',e=>{
+ const edit=e.target.dataset.editMonth,del=e.target.dataset.deleteMonth;
+ if(edit){const r=data.monthly.find(x=>x.month===edit);if(r){el('recordMonth').value=r.month;el('recordNet').value=r.net;el('recordStatus').textContent='금액을 수정한 뒤 저장하세요.';el('monthEditor').scrollIntoView({behavior:'smooth',block:'start'});}}
+ if(del&&confirm(del+' 기록을 삭제할까요?')){data.monthly=data.monthly.filter(r=>r.month!==del);save();if(el('recordMonth').value===del)el('recordNet').value='';el('recordStatus').textContent=del+' 기록을 삭제했습니다.';}
+});
+
 document.getElementById('tradeDate').value=new Date().toISOString().slice(0,10);
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 render();
