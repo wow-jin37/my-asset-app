@@ -111,10 +111,18 @@ textarea:focus{outline:2px solid #398b66;outline-offset:2px}
 .watch-state{padding:6px 9px;font-size:11px;background:#edf4ef;color:#16633e;border-radius:20px;font-weight:700}
 .watch-memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted);background:#f4f6f4;padding:10px;border-radius:8px;margin:10px 0}
 
+/* Version 1.5 */
+.quote-check{display:flex;gap:8px;align-items:center;padding:9px 0;font-size:13px;line-height:1.45}
+.quote-check input{width:20px;height:20px;flex-shrink:0;accent-color:var(--green)}
+.quote-code-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.quote-code-row button{min-height:44px;white-space:nowrap}
+.quote-hint{margin:6px 0 12px;line-height:1.5;color:var(--muted);font-size:12px}
+button:disabled{opacity:.55;cursor:default}
+
 </style>
 </head>
 <body>
-<header><div class="header-row"><div><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.4</div></div><button id="lockNow" class="lock-button hidden">잠금</button></div></header>
+<header><div class="header-row"><div><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.5</div></div><button id="lockNow" class="lock-button hidden">잠금</button></div></header>
 <section id="lockScreen" class="wrap hidden"><div class="card lock-card"><h2>MY ASSET 잠금</h2><p class="small">설정한 PIN을 입력하세요.</p><form id="unlockForm"><input id="unlockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN" placeholder="••••"><button class="primary full" type="submit">잠금 해제</button></form><p class="small" id="lockMessage" role="status"></p><p class="chart-note">PIN을 잊은 경우 기존 백업 없이는 데이터 복구가 어려울 수 있습니다.</p></div></section>
 <main class="wrap hidden" id="appMain">
 <section class="hero">
@@ -130,11 +138,31 @@ textarea:focus{outline:2px solid #398b66;outline-offset:2px}
  <button class="active" data-tab="stocks">주식관리</button><button data-tab="assets">전체자산</button><button data-tab="trades">거래내역</button><button data-tab="analysis">자산분석</button><button data-tab="invest">투자분석</button><button data-tab="dividends">배당관리</button><button data-tab="goals">2030 목표</button><button data-tab="watch">관심종목</button><button data-tab="backup">백업</button>
 </nav>
 <section id="stocks" class="tab">
+ <div class="card analysis-card" id="quoteCard">
+  <div class="row"><h2>국내주식 시세 갱신</h2><span class="pill" id="quoteConnectionState">미연결</span></div>
+  <button class="primary full" id="refreshAllQuotes">보유·관심종목 전체 시세 갱신</button>
+  <p id="quoteStatus" class="analysis-status" role="status"></p>
+  <p id="quoteCoverage" class="chart-note"></p>
+  <p class="chart-note">KIS 공식 시세 조회 전용 · 실제 체결 시각이 아닌 조회 시각을 표시합니다. 휴장 중에는 마지막 시세가 반환될 수 있습니다. 조회 실패 시 기존 가격은 그대로 유지합니다.</p>
+  <details id="quoteSettings" class="month-plan"><summary>시세 서버 연결 설정</summary>
+   <p class="small">별도로 배포한 본인 전용 HTTPS 시세 서버를 연결합니다. 증권사 앱키와 앱시크릿은 서버에만 설정하세요.</p>
+   <div class="field"><label for="quoteUrl">시세 서버 주소 (HTTPS)</label><input id="quoteUrl" type="url" placeholder="https://나의-서버.onrender.com" autocomplete="off" autocapitalize="none"></div>
+   <div class="field"><label for="quotePassword">시세 서버 연결 암호</label><input id="quotePassword" type="password" autocomplete="off" placeholder="서버에 설정한 별도 연결 암호"></div>
+   <label class="quote-check"><input id="quoteRemember" type="checkbox">이 기기에 연결 암호 기억 (암호화하지 않음)</label>
+   <label class="quote-check"><input id="quoteAuto" type="checkbox">앱 실행·잠금 해제 시 자동 갱신</label>
+   <button class="primary full" id="saveQuoteConfig">연결 설정 저장</button>
+   <div class="field"><label for="quoteTestCode">연결 시험용 종목코드 (6자리)</label><input id="quoteTestCode" type="text" inputmode="numeric" maxlength="6" placeholder="예: 005930"></div>
+   <button class="full" id="testQuote">연결 시험 (가격 변경 없음)</button>
+   <button class="danger full" id="disconnectQuote">연결 설정 삭제</button>
+   <p class="chart-note">연결하지 않아도 기존 수동 입력과 모든 자산관리 기능을 사용할 수 있습니다. 연결 암호는 자산 백업에 포함하지 않습니다.</p>
+  </details>
+ </div>
+
  <div class="row"><h2>보유 종목</h2><span class="pill" id="stockCount">0개 종목</span></div>
  <div id="stockList"></div>
  <div class="card">
   <h2>종목 추가</h2>
-  <div class="field"><label>종목명</label><input id="newStockName" placeholder="예: 삼성전자"></div>
+  <div class="field"><label>종목명</label><input id="newStockName" placeholder="예: 삼성전자"></div><div class="field"><label for="newStockCode">국내 종목코드 (선택, 6자리)</label><input id="newStockCode" type="text" inputmode="numeric" maxlength="6" placeholder="예: 005930"></div>
   <div class="grid"><div class="field"><label>보유수량</label><input id="newStockQty" type="number" min="0" inputmode="decimal"></div><div class="field"><label>평균매입가 (원)</label><input id="newStockAvg"  inputmode="decimal" type="text" data-money class="money-input"></div></div>
   <button class="primary full" id="addStock">종목 등록</button>
  </div>
@@ -300,11 +328,11 @@ textarea:focus{outline:2px solid #398b66;outline-offset:2px}
  <div class="card"><h2>종목별 목표주가</h2><div class="field"><label>종목</label><select id="targetStock"></select></div><div class="field"><label>목표주가 (원)</label><input id="targetPrice"  inputmode="decimal" type="text" data-money class="money-input"></div><button class="primary full" id="saveTarget">목표주가 저장</button><div id="targetList"></div></div>
 </section>
 <section id="watch" class="tab hidden">
- <h2 class="analysis-title">관심종목</h2>
+ <h2 class="analysis-title">관심종목</h2><div class="card"><button class="primary full" id="refreshWatchQuotes">관심종목 시세 갱신</button><p class="analysis-status" id="watchQuoteStatus" role="status"></p><p class="chart-note">시세 서버는 주식관리에서 연결합니다.</p></div>
  <div class="card analysis-card" id="watchEditor">
   <h2>관심종목 등록</h2>
   <div class="field"><label for="watchName">종목명</label><input id="watchName" placeholder="종목명"></div>
-  <div class="field"><label for="watchCode">종목코드 (선택)</label><input id="watchCode" placeholder="예: 005930"></div>
+  <div class="field"><label for="watchCode">종목코드 (국내 6자리 자동조회, 그 외 수동)</label><input id="watchCode" placeholder="예: 005930"></div>
   <div class="field"><label for="watchPrice">현재가 (원, 선택)</label><input id="watchPrice" type="text" data-money class="money-input" inputmode="decimal" placeholder="직접 입력"></div>
   <div class="field"><label for="watchDate">현재가 기준일</label><input id="watchDate" type="date"></div>
   <div class="field"><label for="watchBuy">희망 매수가 (원, 선택)</label><input id="watchBuy" type="text" data-money class="money-input" inputmode="decimal" placeholder="직접 입력"></div>
@@ -312,7 +340,7 @@ textarea:focus{outline:2px solid #398b66;outline-offset:2px}
   <div class="field"><label for="watchMemo">투자 메모 (선택)</label><textarea id="watchMemo" rows="3" placeholder="관심 이유, 확인할 이슈 등"></textarea></div>
   <button id="saveWatch" class="primary full">관심종목 저장</button><button id="cancelWatch" class="full hidden">수정 취소</button>
   <p class="analysis-status" id="watchStatus" role="status"></p>
-  <p class="chart-note">시세를 직접 입력하는 관찰 목록입니다. 실제 자산에는 합산되지 않으며, 매수 조건을 만족해도 주문이나 알림은 실행되지 않습니다.</p>
+  <p class="chart-note">국내 6자리 종목코드는 연결된 시세 서버로 갱신하거나 직접 입력합니다. 관심종목은 실제 자산에 합산되지 않으며 주문이나 외부 알림은 실행하지 않습니다.</p>
  </div>
  <div class="card analysis-card"><h2>관심종목 목록</h2><div class="field"><label for="watchSort">정렬</label><select id="watchSort"><option value="recent">최근 등록·수정 순</option><option value="gap">희망 매수가에 가까운 순</option><option value="name">종목명 순</option></select></div><div id="watchList"></div></div>
 </section>
@@ -348,19 +376,19 @@ function render(){
  const t=totals();document.getElementById('net').textContent=won(t.net);document.getElementById('assetsTotal').textContent=won(t.total);document.getElementById('debtTotal').textContent=won(t.debts);document.getElementById('stockValue').textContent=won(t.stock);
  const p=document.getElementById('stockProfit');const priced=data.stocks.filter(s=>s.qty>0&&s.price>0);const profit=priced.reduce((sum,s)=>sum+s.qty*(s.price-s.avg),0);p.textContent=priced.length?signedWon(profit):'시세 입력 필요';p.className=priced.length?(profit>=0?'pos':'neg'):'';el('stockProfitNote').textContent=data.stocks.some(s=>s.qty>0&&!(s.price>0))?'현재가 미입력 종목 제외':'';
  document.getElementById('stockCount').textContent=data.stocks.length+'개 종목';
- document.getElementById('stockList').innerHTML=data.stocks.map(s=>`<div class="card"><div class="row"><div><b>${esc(s.name)}</b><div class="small">${s.qty.toLocaleString()}주 보유</div></div><span class="pill">${s.qty===0?'보유 없음':s.price&&s.avg>0?((s.price/s.avg-1)*100).toFixed(2)+'%':'현재가 미입력'}</span></div><div class="grid" style="margin-top:12px"><div><div class="small">평균매입가</div><b>${won(s.avg)}</b></div><div><div class="small">매입금액</div><b>${won(s.qty*s.avg)}</b></div></div><div class="field"><label>현재가 직접 입력 (원)</label><input type="text" data-money class="money-input" inputmode="decimal" value="${formatMoney(s.price||'')}" placeholder="현재 주가" data-price="${esc(s.id)}"></div><div class="row"><span class="small">평가금액 ${won(s.qty*s.price)}</span><button class="danger" data-delete-stock="${esc(s.id)}">종목 삭제</button></div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
+ document.getElementById('stockList').innerHTML=data.stocks.map(s=>`<div class="card"><div class="row"><div><b>${esc(s.name)}</b><div class="small">${s.qty.toLocaleString()}주 보유</div></div><span class="pill">${s.qty===0?'보유 없음':s.price&&s.avg>0?((s.price/s.avg-1)*100).toFixed(2)+'%':'현재가 미입력'}</span></div><div class="grid" style="margin-top:12px"><div><div class="small">평균매입가</div><b>${won(s.avg)}</b></div><div><div class="small">매입금액</div><b>${won(s.qty*s.avg)}</b></div></div><div class="field"><label>국내 종목코드 (6자리)</label><div class="quote-code-row"><input type="text" inputmode="numeric" maxlength="6" placeholder="미등록" value="${validQuoteCode(s.code)?esc(s.code):''}" data-stock-code><button data-save-code="${esc(s.id)}">코드 저장</button></div></div><div class="field"><label>현재가 직접 입력 (원)</label><input type="text" data-money class="money-input" inputmode="decimal" value="${formatMoney(s.price||'')}" placeholder="현재 주가" data-price="${esc(s.id)}"></div><div class="quote-hint">${esc(quoteInfo(s))}</div><div class="row"><span class="small">평가금액 ${won(s.qty*s.price)}</span><button class="danger" data-delete-stock="${esc(s.id)}">종목 삭제</button></div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
  document.getElementById('assetList').innerHTML=data.assets.map(a=>`<div class="item row"><div><b>${esc(a.name)}</b><div class="small">${esc(a.category)} · ${a.kind==='asset'?'자산':'부채'}</div></div><div class="entry-actions"><b>${won(a.amount)}</b><button data-edit-asset="${esc(a.id)}">수정</button><button class="danger" data-delete-asset="${esc(a.id)}">삭제</button></div></div>`).join('')||'<div class="empty">추가 자산·부채가 없습니다.</div>';
  const options=data.stocks.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');for(const id of ['tradeStock','targetStock']){const e=el(id),v=e.value;e.innerHTML=options;if(data.stocks.some(s=>s.id===v))e.value=v;}
  document.getElementById('tradeList').innerHTML=data.trades.slice().reverse().map(x=>`<div class="item row"><div><b>${esc(x.name)} · ${esc(x.type)}</b><div class="small">${esc(x.date)} · ${esc(x.qty)}주 × ${won(x.price)}</div>${x.fee?'<div class="small">비용 '+won(x.fee)+'</div>':''}${x.type==='매도'?'<div class="small '+(Number.isFinite(x.realized)?(x.realized>=0?'pos':'neg'):'')+'">실현손익 '+(Number.isFinite(x.realized)?signedWon(x.realized):'미산정')+'</div>':''}</div><b>${won(x.qty*x.price)}</b></div>`).join('')||'<div class="empty">거래내역이 없습니다.</div>';
  document.getElementById('goalAmount').value=formatMoney(data.goal||'');const pct=data.goal>0?Math.max(0,Math.min(100,t.net/data.goal*100)):0;document.getElementById('goalProgress').textContent=data.goal>0?pct.toFixed(1)+'%':'목표 미설정';document.getElementById('goalBar').style.width=pct+'%';
  document.getElementById('targetList').innerHTML=data.stocks.filter(s=>s.target>0).map(s=>`<div class="item row"><span>${esc(s.name)}</span><b>${won(s.target)}</b></div>`).join('')||'<p class="small">설정된 목표주가가 없습니다.</p>';
- renderAnalysis(t);renderRealized();renderDividends();renderSimulation();renderInvestment();
+ renderAnalysis(t);renderRealized();renderDividends();renderSimulation();renderInvestment();renderQuoteUI();
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));render()});
-document.getElementById('addStock').onclick=()=>{const name=document.getElementById('newStockName').value.trim(),qty=num(document.getElementById('newStockQty').value),avg=num(document.getElementById('newStockAvg').value);if(!name||!(qty>0)||!(avg>0)||!Number.isFinite(qty)||!Number.isFinite(avg))return alert('종목명, 수량, 평균매입가를 확인해 주세요.');if(data.stocks.some(s=>s.name===name))return alert('이미 등록된 종목입니다.');data.stocks.push({id:crypto.randomUUID(),name,qty,avg,price:0,target:0});save();document.getElementById('newStockName').value='';document.getElementById('newStockQty').value='';document.getElementById('newStockAvg').value=''};
-document.getElementById('stockList').addEventListener('change',e=>{if(e.target.dataset.price){const s=data.stocks.find(x=>x.id===e.target.dataset.price);const p=num(e.target.value);if(!Number.isFinite(p)||p<0){alert('현재가를 확인해 주세요.');e.target.value=formatMoney(s.price||'');return}s.price=p;save()}});
-document.getElementById('stockList').addEventListener('click',e=>{const id=e.target.dataset.deleteStock;if(id&&confirm('보유 종목을 삭제할까요? 거래 및 배당 이력은 유지됩니다.')){data.stocks=data.stocks.filter(s=>s.id!==id);save()}});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{quoteUiVersion++;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));render()});
+document.getElementById('addStock').onclick=()=>{const code=el('newStockCode').value.trim();if(code&&!validQuoteCode(code))return alert('종목코드는 숫자 6자리로 입력하세요.');const name=document.getElementById('newStockName').value.trim(),qty=num(document.getElementById('newStockQty').value),avg=num(document.getElementById('newStockAvg').value);if(!name||!(qty>0)||!(avg>0)||!Number.isFinite(qty)||!Number.isFinite(avg))return alert('종목명, 수량, 평균매입가를 확인해 주세요.');if(data.stocks.some(s=>s.name===name))return alert('이미 등록된 종목입니다.');data.stocks.push({id:crypto.randomUUID(),name,code,qty,avg,price:0,target:0});save();document.getElementById('newStockName').value='';el('newStockCode').value='';document.getElementById('newStockQty').value='';document.getElementById('newStockAvg').value=''};
+document.getElementById('stockList').addEventListener('change',e=>{if(e.target.dataset.price){const s=data.stocks.find(x=>x.id===e.target.dataset.price);const p=num(e.target.value);if(!Number.isFinite(p)||p<0){alert('현재가를 확인해 주세요.');e.target.value=formatMoney(s.price||'');return}s.price=p;manualQuote(s);save()}});
+document.getElementById('stockList').addEventListener('click',e=>{const edit=e.target.dataset.saveCode;if(edit){const s=data.stocks.find(x=>x.id===edit),input=e.target.closest('.card').querySelector('[data-stock-code]');if(s&&input)saveStockCode(s,input.value.trim());return}const id=e.target.dataset.deleteStock;if(id&&confirm('보유 종목을 삭제할까요? 거래 및 배당 이력은 유지됩니다.')){data.stocks=data.stocks.filter(s=>s.id!==id);save()}});
 // 1.3 asset editing and trade accounting
 let editingAsset=null;
 function resetAssetEditor(){editingAsset=null;el('assetName').value='';el('assetAmount').value='';el('addAsset').textContent='자산 등록';el('cancelAssetEdit').classList.add('hidden');el('assetEditStatus').textContent=''}
@@ -514,7 +542,7 @@ function moneyInput(e){
  const next=formatMoney(cleaned.slice(0,20));
  if(next!==old){const wanted=old.slice(0,pos).replace(/[^\d.\-]/g,'').length;let i=0,n=0;while(i<next.length&&n<wanted){if(next[i]!==',')n++;i++}inp.value=next;try{inp.setSelectionRange(i,i)}catch{}}
 }
-document.addEventListener('input',moneyInput,true);
+document.addEventListener('input',e=>{moneyInput(e);quoteUiVersion++},true);
 function localDate(){const d=new Date();return localMonth()+'-'+String(d.getDate()).padStart(2,'0')}
 function renderRealized(){
  const sales=data.trades.filter(t=>t.type==='매도'),known=sales.filter(t=>Number.isFinite(t.realized)),missing=sales.length-known.length;
@@ -556,10 +584,10 @@ async function pinHash(pin,salt){const bytes=new TextEncoder().encode(salt+':'+p
 function validPin(pin){return /^\d{4,6}$/.test(pin)}
 function syncPinSettings(){el('pinState').textContent=pinRecord?'화면 잠금 사용 중':'화면 잠금 미설정';el('currentPinField').classList.toggle('hidden',!pinRecord);el('disablePin').classList.toggle('hidden',!pinRecord);el('savePin').textContent=pinRecord?'PIN 변경':'PIN 설정';el('lockNow').classList.toggle('hidden',!pinRecord||locked)}
 function lockApp(){if(!pinRecord)return;locked=true;el('appMain').classList.add('hidden');el('lockScreen').classList.remove('hidden');el('lockNow').classList.add('hidden');el('unlockPin').value='';el('currentPin').value='';el('newPin').value='';el('confirmPin').value='';el('lockMessage').textContent=''}
-function revealApp(){locked=false;el('lockScreen').classList.add('hidden');el('appMain').classList.remove('hidden');el('unlockPin').value='';syncPinSettings()}
+function revealApp(){locked=false;el('lockScreen').classList.add('hidden');el('appMain').classList.remove('hidden');el('unlockPin').value='';syncPinSettings();maybeAutoQuote()}
 function initPin(){pinRecord=readPin();syncPinSettings();if(pinRecord)lockApp();else revealApp()}
 el('lockNow').onclick=lockApp;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&pinRecord)lockApp()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&pinRecord)lockApp();else if(!document.hidden)maybeAutoQuote()});
 el('unlockForm').onsubmit=async e=>{e.preventDefault();if(pinBusy||!pinRecord)return;if(Date.now()<waitUntil){el('lockMessage').textContent='잠시 후 다시 시도하세요.';return}const entered=el('unlockPin').value;pinBusy=true;try{if(validPin(entered)&&await pinHash(entered,pinRecord.salt)===pinRecord.hash){failures=0;waitUntil=0;revealApp()}else{failures++;if(failures>=5){waitUntil=Date.now()+30000;failures=0}el('unlockPin').value='';el('lockMessage').textContent='PIN이 일치하지 않습니다.'+(waitUntil>Date.now()?' 30초 후 다시 시도하세요.':'')}}catch{el('lockMessage').textContent='보안 연결에서 다시 실행해 주세요.'}finally{pinBusy=false}};
 el('savePin').onclick=async()=>{if(pinBusy)return;const a=el('newPin').value,b=el('confirmPin').value,old=el('currentPin').value;if(!validPin(a)||a!==b)return alert('4~6자리 숫자 PIN과 확인값을 입력하세요.');if(!crypto.subtle)return alert('HTTPS 보안 연결에서 PIN을 설정하세요.');pinBusy=true;try{if(pinRecord&&await pinHash(old,pinRecord.salt)!==pinRecord.hash)return alert('현재 PIN이 일치하지 않습니다.');const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');const next={salt,hash:await pinHash(a,salt)};localStorage.setItem(PIN_KEY,JSON.stringify(next));pinRecord=next;for(const id of ['currentPin','newPin','confirmPin'])el(id).value='';syncPinSettings();el('pinStatus').textContent='PIN을 설정했습니다.'}catch{alert('PIN 설정을 저장하지 못했습니다.')}finally{pinBusy=false}};
 el('disablePin').onclick=async()=>{if(pinBusy||!pinRecord)return;pinBusy=true;try{if(await pinHash(el('currentPin').value,pinRecord.salt)!==pinRecord.hash)return alert('현재 PIN을 확인하세요.');if(!confirm('화면 잠금 설정을 삭제할까요?'))return;localStorage.removeItem(PIN_KEY);pinRecord=null;for(const id of ['currentPin','newPin','confirmPin'])el(id).value='';syncPinSettings();el('pinStatus').textContent='화면 잠금이 해제되었습니다.'}catch{alert('PIN 설정을 변경하지 못했습니다.')}finally{pinBusy=false}};
@@ -715,7 +743,10 @@ el('saveWatch').onclick=()=>{
  const name=el('watchName').value.trim(),code=el('watchCode').value.trim(),price=amountField('watchPrice',true),buy=amountField('watchBuy',true),target=amountField('watchTarget',true),date=el('watchDate').value,memo=el('watchMemo').value.trim();
  if(!name||[price,buy,target].some(v=>v!==null&&!positiveAmount(v))||(price!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(date)))return alert('종목명, 금액 및 기준일을 확인해 주세요.');
  if(investment().watch.some(w=>w.id!==watchEditing&&((code&&w.code===code)||w.name===name)))return alert('이미 등록된 관심종목입니다.');
+ const old=investment().watch.find(w=>w.id===watchEditing);
+ if(old&&old.code!==code&&old.quoteMeta?.source==='KIS'&&old.price===price)return alert('종목코드를 바꾸려면 기존 자동 조회 가격을 지우거나 새 가격을 입력하세요.');
  const record={id:watchEditing||crypto.randomUUID(),name,code,price,buy,target,date:price===null?'':date,memo,updated:Date.now()};
+ if(old&&old.code===code&&old.price===price&&old.date===date&&old.quoteMeta)record.quoteMeta=old.quoteMeta;
  investment().watch=investment().watch.filter(w=>w.id!==record.id);investment().watch.push(record);save();resetWatchEditor();el('watchStatus').textContent='관심종목을 저장했습니다.';
 };
 function watchGap(w){return w.price>0&&w.buy>0?(w.price-w.buy)/w.buy*100:null}
@@ -724,7 +755,7 @@ function renderWatch(){
  list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'ko'):sort==='gap'?(watchGap(a)===null?Infinity:Math.abs(watchGap(a)))-(watchGap(b)===null?Infinity:Math.abs(watchGap(b))):(b.updated||0)-(a.updated||0));
  el('watchList').innerHTML=list.map(w=>{
   const gap=watchGap(w),up=w.price>0&&w.target>0?(w.target/w.price-1)*100:null;
-  return '<div class="invest-entry"><div class="row"><b class="inv-title">'+esc(w.name)+(w.code?' · '+esc(w.code):'')+'</b>'+(gap!==null&&gap<=0?'<span class="watch-state">희망 매수가 이하</span>':'')+'</div><div class="small">'+(w.date?'현재가 기준 '+esc(w.date):'현재가 미입력')+'</div><div class="inv-grid">'+metricMarkup('현재가',w.price>0?won(w.price):'—')+metricMarkup('희망 매수가',w.buy>0?won(w.buy):'—')+metricMarkup('희망가 대비 차이',gap===null?'—':signedWon(w.price-w.buy)+' ('+signedPct(gap)+')')+metricMarkup('목표주가',w.target>0?won(w.target):'—')+metricMarkup('현재가 대비 목표 수익률',up===null?'—':signedPct(up))+'</div>'+(w.memo?'<p class="watch-memo">'+esc(w.memo)+'</p>':'')+'<div class="entry-actions" style="margin-top:10px"><button data-edit-watch="'+esc(w.id)+'">수정</button><button class="danger" data-delete-watch="'+esc(w.id)+'">삭제</button></div></div>';
+  return '<div class="invest-entry"><div class="row"><b class="inv-title">'+esc(w.name)+(w.code?' · '+esc(w.code):'')+'</b>'+(gap!==null&&gap<=0?'<span class="watch-state">희망 매수가 이하</span>':'')+'</div><div class="small">'+(w.quoteMeta?.source==='KIS'?esc(quoteInfo(w)):w.date?'직접 입력 기준 '+esc(w.date):'현재가 미입력')+'</div><div class="inv-grid">'+metricMarkup('현재가',w.price>0?won(w.price):'—')+metricMarkup('희망 매수가',w.buy>0?won(w.buy):'—')+metricMarkup('희망가 대비 차이',gap===null?'—':signedWon(w.price-w.buy)+' ('+signedPct(gap)+')')+metricMarkup('목표주가',w.target>0?won(w.target):'—')+metricMarkup('현재가 대비 목표 수익률',up===null?'—':signedPct(up))+'</div>'+(w.memo?'<p class="watch-memo">'+esc(w.memo)+'</p>':'')+'<div class="entry-actions" style="margin-top:10px"><button data-edit-watch="'+esc(w.id)+'">수정</button><button class="danger" data-delete-watch="'+esc(w.id)+'">삭제</button></div></div>';
  }).join('')||'<p class="empty">관심종목이 없습니다.</p>';
 }
 el('watchSort').onchange=renderWatch;
@@ -742,6 +773,134 @@ function renderInvestment(){
  renderRisk();renderWatch();
 }
 
-loadSimulationFields();el('divDate').value=localDate();resetWatchEditor();render();initPin();
+// 1.5: authenticated quote-only connection. No brokerage credentials in the browser.
+const QUOTE_KEY='myasset_quote_config_v1';
+function validQuoteCode(v){return typeof v==='string'&&/^\d{6}$/.test(v)}
+function quoteOrigin(v){try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/'?u.origin:null}catch{return null}}
+function loadQuoteConfig(){
+ try{const q=JSON.parse(localStorage.getItem(QUOTE_KEY));if(q&&quoteOrigin(q.url))return {url:quoteOrigin(q.url),token:typeof q.token==='string'&&q.token.length>=24?q.token:'',remember:q.remember===true,auto:q.auto===true}}catch{}
+ return {url:'',token:'',remember:false,auto:false};
+}
+let quoteConfig=loadQuoteConfig(),quoteBusy=false,quoteLastAttempt=0,quoteUiVersion=0,quoteMessage='',quoteRevision=0;
+function quoteReady(){return !!quoteConfig.url&&quoteConfig.token.length>=24}
+function quoteTime(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):''}
+function quoteDate(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const get=t=>p.find(x=>x.type===t)?.value;return get('year')+'-'+get('month')+'-'+get('day')}
+function quoteInfo(item){
+ if(!(item.price>0))return '현재가 미입력';
+ const q=item.quoteMeta;
+ if(q&&q.source==='KIS'){
+  const ch=Number.isFinite(q.changeRate)?' · 전일 대비 '+signedPct(q.changeRate):'';
+  return 'KIS 조회 '+(quoteTime(q.fetchedAt)||'시각 미확인')+ch;
+ }
+ if(q&&q.source==='manual')return '직접 입력 · '+(quoteTime(q.fetchedAt)||'');
+ return '직접 입력 또는 기존 저장 가격';
+}
+function quoteEntries(scope='all'){
+ const a=scope==='watch'?[]:data.stocks.filter(s=>s.qty>0).map(s=>({kind:'stock',item:s}));
+ const b=scope==='stock'?[]:investment().watch.map(w=>({kind:'watch',item:w}));
+ return [...a,...b].filter(x=>validQuoteCode(x.item.code));
+}
+function renderQuoteUI(){
+ el('quoteConnectionState').textContent=quoteReady()?'연결 설정됨':quoteConfig.url?'암호 입력 필요':'미연결';
+ const holdings=data.stocks.filter(s=>s.qty>0),w=investment().watch;
+ el('quoteCoverage').textContent='코드 등록: 보유 '+holdings.filter(s=>validQuoteCode(s.code)).length+'/'+holdings.length+'개 · 관심 '+w.filter(s=>validQuoteCode(s.code)).length+'/'+w.length+'개. 국내 종목 6자리 코드만 조회합니다.';
+ el('refreshAllQuotes').disabled=quoteBusy;el('refreshWatchQuotes').disabled=quoteBusy;el('testQuote').disabled=quoteBusy;el('saveQuoteConfig').disabled=quoteBusy;el('disconnectQuote').disabled=quoteBusy;
+ el('quoteStatus').textContent=quoteMessage;el('watchQuoteStatus').textContent=quoteMessage;
+}
+function loadQuoteFields(){el('quoteUrl').value=quoteConfig.url;el('quotePassword').value=quoteConfig.token;el('quoteRemember').checked=quoteConfig.remember;el('quoteAuto').checked=quoteConfig.auto}
+function quoteStatus(msg){quoteMessage=msg;renderQuoteUI()}
+el('saveQuoteConfig').onclick=()=>{
+ if(quoteBusy)return;
+ const url=quoteOrigin(el('quoteUrl').value.trim()),token=el('quotePassword').value;
+ if(!url||token.length<24)return alert('HTTPS 서버 주소와 24자 이상 연결 암호를 확인하세요.');
+ const next={url,token,remember:!!el('quoteRemember').checked,auto:!!el('quoteAuto').checked};
+ // Only the separate gateway password may be remembered by opt-in; not in backups.
+ try{localStorage.setItem(QUOTE_KEY,JSON.stringify({...next,token:next.remember?next.token:''}))}catch{return alert('연결 설정을 저장하지 못했습니다.')}
+ quoteConfig=next;quoteRevision++;quoteLastAttempt=0;quoteStatus('연결 설정을 저장했습니다. 연결 시험 또는 전체 갱신을 눌러 확인하세요.');
+};
+el('disconnectQuote').onclick=()=>{if(quoteBusy)return;if(confirm('시세 연결 설정을 삭제할까요? 기존 주가와 자산 데이터는 유지됩니다.')){localStorage.removeItem(QUOTE_KEY);quoteConfig={url:'',token:'',remember:false,auto:false};quoteRevision++;loadQuoteFields();quoteStatus('연결 설정을 삭제했습니다.')}};
+function quoteError(code){
+ return {AUTH_FAILED:'연결 암호가 일치하지 않습니다.',ORIGIN_DENIED:'서버에 등록한 GitHub 주소를 확인하세요.',BUSY:'서버가 조회 중입니다. 잠시 후 다시 시도하세요.',TOKEN_FAIL:'KIS 앱키·앱시크릿 또는 API 신청 상태를 확인하세요.',TOKEN_WAIT:'KIS 인증 요청 대기 중입니다. 1분 후 다시 시도하세요.',TOKEN_EXPIRED:'KIS 토큰이 만료되었습니다. 잠시 후 다시 시도하세요.',QUOTE_FAIL:'KIS에서 시세를 조회하지 못했습니다.',NO_PRICE:'유효한 시세가 없습니다.',UPSTREAM_HTTP:'KIS 요청이 실패했습니다. 서버 설정과 API 이용 상태를 확인하세요.',UPSTREAM_UNAVAILABLE:'시세 제공처 연결이 지연되거나 실패했습니다.',INVALID_CODES:'국내 종목코드를 확인하세요.'}[code]||'서버 응답을 확인할 수 없습니다.';
+}
+async function requestQuotes(codes,cfg){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),145000);
+ try{
+  const r=await fetch(cfg.url+'/quotes',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token},body:JSON.stringify({codes}),cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});
+  let result;try{result=await r.json()}catch{throw new Error('시세 서버가 응답하지 않습니다. 배포 상태를 확인하세요.')}
+  if(!r.ok)throw new Error(quoteError(result&&result.error));
+  if(!result||result.source!=='KIS'||!Array.isArray(result.quotes)||!Array.isArray(result.errors))throw new Error('시세 서버 응답 형식이 올바르지 않습니다.');
+  const validated=[];
+  for(const q of result.quotes){
+   if(!q||!codes.includes(q.code)||q.source!=='KIS'||!positiveAmount(q.price)||typeof q.fetchedAt!=='string'||!Number.isFinite(Date.parse(q.fetchedAt))||Date.parse(q.fetchedAt)>Date.now()+300000)continue;
+   validated.push({code:q.code,price:q.price,fetchedAt:q.fetchedAt,source:'KIS',changeRate:Number.isFinite(q.changeRate)?q.changeRate:null});
+  }
+  return {quotes:validated,errors:result.errors};
+ }catch(e){if(e.name==='AbortError')throw new Error('시세 조회 시간이 초과됐습니다. 잠시 후 다시 시도하세요.');if(e instanceof TypeError)throw new Error('시세 서버에 연결할 수 없습니다. HTTPS 주소, 배포 상태, 허용 출처를 확인하세요.');throw e}
+ finally{clearTimeout(timer)}
+}
+function beginQuote(){quoteBusy=true;quoteLastAttempt=Date.now();quoteStatus('시세 조회 중… 서버 첫 실행은 시간이 걸릴 수 있습니다.')}
+function endQuote(){quoteBusy=false;renderQuoteUI()}
+function manualQuote(item){item.quoteMeta={source:'manual',fetchedAt:new Date().toISOString()}}
+function saveStockCode(s,code){
+ if(code&&!validQuoteCode(code))return alert('국내 종목코드는 숫자 6자리로 입력하세요.');
+ if((s.code||'')===code)return;
+ if(s.code&&s.quoteMeta&&s.quoteMeta.source==='KIS'&&s.price>0){
+  if(!confirm('시세 종목코드를 변경하면 이전 자동 조회 가격을 지웁니다. 계속할까요?'))return;
+  s.price=0;delete s.quoteMeta;
+ }
+ s.code=code;save();quoteStatus('종목코드를 저장했습니다.');
+}
+async function refreshQuotes(scope='all',automatic=false){
+ if(quoteBusy)return;
+ if(!quoteReady()){if(!automatic){quoteStatus('시세 서버 연결 설정을 먼저 저장하세요.');el('quoteSettings').open=true;}return}
+ if(typeof locked!=='undefined'&&locked)return;
+ const sourceData=data,entries=quoteEntries(scope);
+ if(!entries.length){if(!automatic)quoteStatus('국내 종목코드(6자리)를 등록한 종목이 없습니다.');return}
+ const shots=entries.map(({kind,item})=>({kind,id:item.id,code:item.code,price:item.price,meta:item.quoteMeta,date:item.date}));
+ const codes=[...new Set(shots.map(x=>x.code))],cfg={...quoteConfig},revision=quoteRevision,ui=quoteUiVersion;
+ beginQuote();
+ const results=new Map(),failed=new Map();
+ try{
+  for(let i=0;i<codes.length;i+=5){
+   if(data!==sourceData||revision!==quoteRevision)break;
+   if(i>0)await new Promise(r=>setTimeout(r,850));
+   const batch=codes.slice(i,i+5);
+   try{const res=await requestQuotes(batch,cfg);for(const q of res.quotes)results.set(q.code,q);for(const code of batch)if(!results.has(code)){const err=res.errors.find(x=>x&&x.code===code);failed.set(code,quoteError(err&&err.error))}}
+   catch(e){for(const code of codes.slice(i))failed.set(code,e.message);break}
+  }
+  if(data!==sourceData||revision!==quoteRevision){quoteStatus('조회 중 데이터 또는 연결 설정이 변경되어 적용하지 않았습니다.');return}
+  let updated=0,skipped=0;
+  for(const s of shots){
+   const q=results.get(s.code);if(!q)continue;
+   const item=s.kind==='stock'?data.stocks.find(x=>x.id===s.id):investment().watch.find(x=>x.id===s.id);
+   if(!item||item.code!==s.code||item.price!==s.price||item.quoteMeta!==s.meta||item.date!==s.date||(item.quoteMeta?.source==='KIS'&&Date.parse(item.quoteMeta.fetchedAt)>Date.parse(q.fetchedAt))||(s.kind==='watch'&&watchEditing===s.id)){skipped++;continue}
+   item.price=q.price;item.quoteMeta={source:'KIS',fetchedAt:q.fetchedAt,changeRate:q.changeRate};if(s.kind==='watch')item.date=quoteDate(q.fetchedAt);updated++;
+  }
+  // If the user is editing another form, persist first and avoid a disruptive re-render.
+  if(updated){try{localStorage.setItem(KEY,JSON.stringify(data))}catch{quoteStatus('시세를 불러왔지만 저장 공간 오류로 저장하지 못했습니다.');return}
+   if(ui===quoteUiVersion)render();
+  }
+  const failCodes=[...failed.keys()];
+  const error=failed.size?' · 실패 '+failed.size+'종목 ('+failCodes.slice(0,5).join(', ')+(failed.size>5?' 외':'')+') '+[...failed.values()][0]:'';
+  quoteStatus('갱신 '+updated+'개 기록'+error+(skipped?' · 수정 중 '+skipped+'개 제외':'')+(updated&&ui!==quoteUiVersion?' · 입력 중인 화면은 다음 탭 이동 시 갱신됩니다.':'')+(!updated&&!failed.size?' · 기존 가격 유지':''));
+ }finally{endQuote()}
+}
+el('refreshAllQuotes').onclick=()=>refreshQuotes('all');
+el('refreshWatchQuotes').onclick=()=>refreshQuotes('watch');
+el('testQuote').onclick=async()=>{
+ if(quoteBusy)return;
+ if(!quoteReady())return quoteStatus('연결 설정을 먼저 저장하세요.');
+ const code=el('quoteTestCode').value.trim()||'005930';
+ if(!validQuoteCode(code))return quoteStatus('시험 종목코드는 숫자 6자리입니다.');
+ beginQuote();try{const r=await requestQuotes([code],{...quoteConfig});const q=r.quotes.find(q=>q.code===code);quoteStatus(q?'연결 성공 · '+q.code+' '+won(q.price)+' · '+quoteTime(q.fetchedAt)+' 조회 (자산 미변경)':quoteError(r.errors[0]?.error))}catch(e){quoteStatus(e.message)}finally{endQuote()}
+};
+function maybeAutoQuote(){
+ if(!quoteConfig.auto||!quoteReady()||quoteBusy||document.hidden||locked||Date.now()-quoteLastAttempt<300000)return;
+ if(!quoteEntries().length)return;
+ refreshQuotes('all',true);
+}
+
+
+loadSimulationFields();el('divDate').value=localDate();resetWatchEditor();loadQuoteFields();render();initPin();
 </script>
 </body></html>
