@@ -83,10 +83,38 @@ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sim-result .row{margin:10px 0 0}
 .sim-result .row b{text-align:right;overflow-wrap:anywhere}
 @media(max-width:360px){.item.row{flex-wrap:wrap}.item .entry-actions{width:100%;justify-content:flex-end}}
+/* Version 1.4 */
+nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:600px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+textarea:focus{outline:2px solid #398b66;outline-offset:2px}
+.invest-entry{padding:14px 0;border-bottom:1px solid var(--line)}
+.invest-entry:last-child{border-bottom:0}
+.invest-entry .row{flex-wrap:wrap}
+.inv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.inv-grid>div{min-width:0}
+.inv-grid b{display:block;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.inv-title{font-weight:800;overflow-wrap:anywhere}
+.inv-number{font-variant-numeric:tabular-nums;font-weight:750;overflow-wrap:anywhere}
+.inv-progress{margin:10px 0}
+.inv-progress .row{font-size:12px}
+.inv-scenario{padding:12px;border-radius:10px;background:#eff5f0;margin:8px 0}
+.inv-scenario b{display:block;margin:5px 0;overflow-wrap:anywhere}
+.scenario-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.risk-strip{height:12px;border-radius:10px;background:#e6ede7;overflow:hidden;display:flex;margin:14px 0 8px}
+.risk-strip span{display:block;height:100%}
+.risk-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.risk-row b{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.risk-dot{width:11px;height:11px;border-radius:3px}
+.month-plan{margin:10px 0}
+.month-plan summary{font-size:13px;color:var(--green);padding:8px 0;font-weight:700;cursor:pointer}
+.watch-state{padding:6px 9px;font-size:11px;background:#edf4ef;color:#16633e;border-radius:20px;font-weight:700}
+.watch-memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted);background:#f4f6f4;padding:10px;border-radius:8px;margin:10px 0}
+
 </style>
 </head>
 <body>
-<header><div class="header-row"><div><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.3</div></div><button id="lockNow" class="lock-button hidden">잠금</button></div></header>
+<header><div class="header-row"><div><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.4</div></div><button id="lockNow" class="lock-button hidden">잠금</button></div></header>
 <section id="lockScreen" class="wrap hidden"><div class="card lock-card"><h2>MY ASSET 잠금</h2><p class="small">설정한 PIN을 입력하세요.</p><form id="unlockForm"><input id="unlockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN" placeholder="••••"><button class="primary full" type="submit">잠금 해제</button></form><p class="small" id="lockMessage" role="status"></p><p class="chart-note">PIN을 잊은 경우 기존 백업 없이는 데이터 복구가 어려울 수 있습니다.</p></div></section>
 <main class="wrap hidden" id="appMain">
 <section class="hero">
@@ -99,7 +127,7 @@ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  </div>
 </section>
 <nav>
- <button class="active" data-tab="stocks">주식관리</button><button data-tab="assets">전체자산</button><button data-tab="trades">거래내역</button><button data-tab="analysis">자산분석</button><button data-tab="dividends">배당관리</button><button data-tab="goals">2030 목표</button><button data-tab="backup">백업</button>
+ <button class="active" data-tab="stocks">주식관리</button><button data-tab="assets">전체자산</button><button data-tab="trades">거래내역</button><button data-tab="analysis">자산분석</button><button data-tab="invest">투자분석</button><button data-tab="dividends">배당관리</button><button data-tab="goals">2030 목표</button><button data-tab="watch">관심종목</button><button data-tab="backup">백업</button>
 </nav>
 <section id="stocks" class="tab">
  <div class="row"><h2>보유 종목</h2><span class="pill" id="stockCount">0개 종목</span></div>
@@ -158,6 +186,30 @@ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
   <div id="allocationLegend"></div>
   <p class="chart-note">주식관리 탭의 종목은 주식으로 합산하며, 전체자산 탭의 자산 종류는 입력한 분류를 사용합니다. 동일 자산을 중복 등록하지 마세요.</p>
  </div>
+ <div class="card analysis-card" id="riskCard">
+  <h2>포트폴리오 위험관리</h2>
+  <div class="analysis-metrics"><div><span class="small">최대 종목 집중도</span><b id="riskTopPct">—</b></div><div><span class="small">최대 보유 종목</span><b id="riskTopName">—</b></div></div>
+  <p class="chart-note" id="riskConcentration"></p>
+  <div id="riskWarning" class="notice hidden"></div>
+  <div id="riskAllocation"></div>
+  <p class="chart-note">자산 유형별 분류는 대략적인 관리 기준이며 원금보장 여부나 실제 위험을 판정하지 않습니다. 부채는 배분에서 제외됩니다.</p>
+  <h2 style="margin-top:20px">자산 분류 변경</h2>
+  <div class="field"><label for="riskItem">자산 또는 종목</label><select id="riskItem"></select></div>
+  <div class="field"><label for="riskClass">분류</label><select id="riskClass"><option value="risk">위험자산</option><option value="safe">상대적 안정자산</option><option value="other">기타·미분류</option></select></div>
+  <button class="primary full" id="saveRiskClass">분류 저장</button><button class="full" id="resetRiskClass">기본 분류로 되돌리기</button>
+  <h2 style="margin-top:20px">목표 자산배분 및 리밸런싱</h2>
+  <div class="grid">
+   <div class="field"><label for="riskTargetRisk">위험자산 (%)</label><input id="riskTargetRisk" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="직접 입력"></div>
+   <div class="field"><label for="riskTargetSafe">상대적 안정자산 (%)</label><input id="riskTargetSafe" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="직접 입력"></div>
+  </div>
+  <div class="field"><label for="riskTargetOther">기타·미분류 (%)</label><input id="riskTargetOther" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="직접 입력"></div>
+  <button class="primary full" id="saveRiskTargets">목표 배분 저장 (합계 100%)</button>
+  <button class="full" id="clearRiskTargets">목표 배분 삭제</button>
+  <p class="analysis-status" id="riskStatus" role="status"></p>
+  <div id="riskRebalance"></div>
+  <p class="chart-note">리밸런싱 금액은 현재 총자산을 유지한다고 가정한 목표와의 차이입니다. 실제 매매를 실행하지 않으며 세금·비용은 제외합니다.</p>
+ </div>
+
  <div class="card analysis-card" id="monthEditor">
   <h2>월별 자산 기록</h2>
   <div class="field"><label for="recordMonth">기록할 월 (연-월)</label><input type="month" id="recordMonth" required></div>
@@ -169,6 +221,45 @@ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  </div>
  <div class="card analysis-card"><h2>저장된 월별 기록</h2><div id="monthList"></div></div>
 </section>
+<section id="invest" class="tab hidden">
+ <h2 class="analysis-title">투자분석</h2>
+ <div class="card analysis-card">
+  <h2>보유 종목 성과</h2>
+  <div class="analysis-metrics"><div><span class="small">평가손익 (시세 입력분)</span><b id="invProfit">—</b></div><div><span class="small">평가수익률 (시세 입력분)</span><b id="invReturn">—</b></div></div>
+  <div class="field"><label for="invSort">정렬 기준</label><select id="invSort"><option value="return">수익률 높은 순</option><option value="value">평가금액 높은 순</option><option value="profit">평가손익 높은 순</option></select></div>
+  <div id="invCoverage" class="chart-note"></div><div id="invStockList"></div>
+  <p class="chart-note">투자 비중은 현재가를 입력한 보유 종목의 평가금액 합계 기준입니다. 실현손익은 거래내역에서 별도로 확인하세요.</p>
+ </div>
+ <div class="card analysis-card" id="planEditor">
+  <h2>적립식 투자 목표</h2>
+  <div class="field"><label for="planStock">보유 종목</label><select id="planStock"></select></div>
+  <div class="field"><label for="planStart">기록 시작 월</label><input id="planStart" type="month"></div>
+  <div class="field"><label for="planMonthly">월 매수 목표 (원)</label><input id="planMonthly" type="text" data-money class="money-input" inputmode="numeric" placeholder="0"></div>
+  <div class="field"><label for="planGoal">2030년까지 누적 매수 목표 (원)</label><input id="planGoal" type="text" data-money class="money-input" inputmode="numeric" placeholder="0"></div>
+  <button id="savePlan" class="primary full">적립식 목표 저장</button>
+  <button id="deletePlan" class="danger full hidden">선택 종목 목표 삭제</button>
+  <p class="analysis-status" id="planStatus" role="status"></p>
+  <p class="chart-note">거래내역의 매수금액과 매수 비용을 합산합니다. 초기 보유원금과 매도액은 제외하며, 새 매수 기록이 자동 반영됩니다. 별도 자산을 추가하지 않습니다.</p>
+ </div>
+ <div class="card analysis-card">
+  <div class="row"><h2>적립식 투자 현황</h2><select id="planYear" class="chart-year" aria-label="적립식 조회 연도"></select></div>
+  <div id="planList"></div>
+ </div>
+ <div class="card analysis-card" id="scenarioEditor">
+  <h2>2030년 종목별 시나리오</h2>
+  <div class="field"><label for="scenarioStock">보유 종목</label><select id="scenarioStock"></select></div>
+  <div class="field"><label for="scenarioLow">비관 가정 주가 (원)</label><input id="scenarioLow" type="text" data-money inputmode="numeric" class="money-input" placeholder="직접 입력"></div>
+  <div class="field"><label for="scenarioMid">기준 가정 주가 (원)</label><input id="scenarioMid" type="text" data-money inputmode="numeric" class="money-input" placeholder="직접 입력"></div>
+  <div class="field"><label for="scenarioHigh">낙관 가정 주가 (원)</label><input id="scenarioHigh" type="text" data-money inputmode="numeric" class="money-input" placeholder="직접 입력"></div>
+  <button class="primary full" id="saveScenario">시나리오 저장</button>
+  <button class="danger full hidden" id="deleteScenario">선택 종목 시나리오 삭제</button>
+  <p id="scenarioStatus" class="analysis-status" role="status"></p>
+  <div id="scenarioPreview"></div>
+  <p class="chart-note">현재 보유수량을 2030년까지 그대로 유지한다고 가정합니다. 미래 추가 매수·매도·배당·세금은 미반영하며, 목표주가는 직접 입력한 가정이지 예측이 아닙니다.</p>
+ </div>
+ <div class="card analysis-card"><h2>보유 종목 시나리오 합계</h2><div id="scenarioTotals"></div><div id="scenarioList"></div></div>
+</section>
+
 <section id="dividends" class="tab hidden">
  <h2 class="analysis-title">배당관리</h2>
  <div class="card analysis-card">
@@ -208,6 +299,24 @@ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  </div>
  <div class="card"><h2>종목별 목표주가</h2><div class="field"><label>종목</label><select id="targetStock"></select></div><div class="field"><label>목표주가 (원)</label><input id="targetPrice"  inputmode="decimal" type="text" data-money class="money-input"></div><button class="primary full" id="saveTarget">목표주가 저장</button><div id="targetList"></div></div>
 </section>
+<section id="watch" class="tab hidden">
+ <h2 class="analysis-title">관심종목</h2>
+ <div class="card analysis-card" id="watchEditor">
+  <h2>관심종목 등록</h2>
+  <div class="field"><label for="watchName">종목명</label><input id="watchName" placeholder="종목명"></div>
+  <div class="field"><label for="watchCode">종목코드 (선택)</label><input id="watchCode" placeholder="예: 005930"></div>
+  <div class="field"><label for="watchPrice">현재가 (원, 선택)</label><input id="watchPrice" type="text" data-money class="money-input" inputmode="decimal" placeholder="직접 입력"></div>
+  <div class="field"><label for="watchDate">현재가 기준일</label><input id="watchDate" type="date"></div>
+  <div class="field"><label for="watchBuy">희망 매수가 (원, 선택)</label><input id="watchBuy" type="text" data-money class="money-input" inputmode="decimal" placeholder="직접 입력"></div>
+  <div class="field"><label for="watchTarget">목표주가 (원, 선택)</label><input id="watchTarget" type="text" data-money class="money-input" inputmode="decimal" placeholder="직접 입력"></div>
+  <div class="field"><label for="watchMemo">투자 메모 (선택)</label><textarea id="watchMemo" rows="3" placeholder="관심 이유, 확인할 이슈 등"></textarea></div>
+  <button id="saveWatch" class="primary full">관심종목 저장</button><button id="cancelWatch" class="full hidden">수정 취소</button>
+  <p class="analysis-status" id="watchStatus" role="status"></p>
+  <p class="chart-note">시세를 직접 입력하는 관찰 목록입니다. 실제 자산에는 합산되지 않으며, 매수 조건을 만족해도 주문이나 알림은 실행되지 않습니다.</p>
+ </div>
+ <div class="card analysis-card"><h2>관심종목 목록</h2><div class="field"><label for="watchSort">정렬</label><select id="watchSort"><option value="recent">최근 등록·수정 순</option><option value="gap">희망 매수가에 가까운 순</option><option value="name">종목명 순</option></select></div><div id="watchList"></div></div>
+</section>
+
 <section id="backup" class="tab hidden">
  <h2>데이터 백업 및 복원</h2> <div class="card"><h2>화면 잠금 설정</h2><p id="pinState" class="small"></p>
  <div id="currentPinField" class="field hidden"><label>현재 PIN</label><input id="currentPin" class="pin-field" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
@@ -228,7 +337,7 @@ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 <script>
 const el=id=>document.getElementById(id);
 const KEY='myasset_v1_data';
-const seed={stocks:[],assets:[],trades:[],goal:0,monthly:[],dividends:[],simulation:{principal:0,monthly:0,rate:7}};
+const seed={stocks:[],assets:[],trades:[],goal:0,monthly:[],dividends:[],simulation:{principal:0,monthly:0,rate:7},investment:freshInvestment()};
 let data=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&Array.isArray(x.stocks)?normalizeData(x):structuredClone(seed)}catch(e){return structuredClone(seed)}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
@@ -245,7 +354,7 @@ function render(){
  document.getElementById('tradeList').innerHTML=data.trades.slice().reverse().map(x=>`<div class="item row"><div><b>${esc(x.name)} · ${esc(x.type)}</b><div class="small">${esc(x.date)} · ${esc(x.qty)}주 × ${won(x.price)}</div>${x.fee?'<div class="small">비용 '+won(x.fee)+'</div>':''}${x.type==='매도'?'<div class="small '+(Number.isFinite(x.realized)?(x.realized>=0?'pos':'neg'):'')+'">실현손익 '+(Number.isFinite(x.realized)?signedWon(x.realized):'미산정')+'</div>':''}</div><b>${won(x.qty*x.price)}</b></div>`).join('')||'<div class="empty">거래내역이 없습니다.</div>';
  document.getElementById('goalAmount').value=formatMoney(data.goal||'');const pct=data.goal>0?Math.max(0,Math.min(100,t.net/data.goal*100)):0;document.getElementById('goalProgress').textContent=data.goal>0?pct.toFixed(1)+'%':'목표 미설정';document.getElementById('goalBar').style.width=pct+'%';
  document.getElementById('targetList').innerHTML=data.stocks.filter(s=>s.target>0).map(s=>`<div class="item row"><span>${esc(s.name)}</span><b>${won(s.target)}</b></div>`).join('')||'<p class="small">설정된 목표주가가 없습니다.</p>';
- renderAnalysis(t);renderRealized();renderDividends();renderSimulation();
+ renderAnalysis(t);renderRealized();renderDividends();renderSimulation();renderInvestment();
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));render()});
@@ -262,8 +371,8 @@ el('addTrade').onclick=()=>{const id=el('tradeStock').value,s=data.stocks.find(x
 document.getElementById('saveGoal').onclick=()=>{const v=num(el('goalAmount').value);if(!Number.isFinite(v)||v<0)return alert('목표금액을 확인해 주세요.');data.goal=v;save()};
 document.getElementById('saveTarget').onclick=()=>{const s=data.stocks.find(x=>x.id===document.getElementById('targetStock').value);if(s){const v=num(el('targetPrice').value);if(!Number.isFinite(v)||v<0)return alert('목표주가를 확인해 주세요.');s.target=v;save();document.getElementById('targetPrice').value=''}};
 document.getElementById('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-asset-backup.json';a.click();URL.revokeObjectURL(a.href)};
-document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.stocks)||!Array.isArray(x.assets)||!Array.isArray(x.trades))throw Error();if(!confirm('현재 데이터를 백업 파일의 내용으로 교체할까요?')){e.target.value='';return}data=normalizeData(x);resetAssetEditor();resetDividendEditor();loadSimulationFields();save();alert('백업 데이터를 복원했습니다.')}catch(err){alert('올바른 MY ASSET 백업 파일이 아닙니다.')}e.target.value=''};
-document.getElementById('clearData').onclick=()=>{if(confirm('모든 자산, 거래내역, 배당금과 월별 기록을 삭제하고 초기 상태로 되돌릴까요?')){data=structuredClone(seed);resetAssetEditor();resetDividendEditor();loadSimulationFields();save()}};
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.stocks)||!Array.isArray(x.assets)||!Array.isArray(x.trades))throw Error();if(!confirm('현재 데이터를 백업 파일의 내용으로 교체할까요?')){e.target.value='';return}data=normalizeData(x);resetAssetEditor();resetDividendEditor();resetWatchEditor();loadSimulationFields();save();alert('백업 데이터를 복원했습니다.')}catch(err){alert('올바른 MY ASSET 백업 파일이 아닙니다.')}e.target.value=''};
+document.getElementById('clearData').onclick=()=>{if(confirm('모든 자산, 거래내역, 배당금, 월별 기록, 투자 목표와 관심종목을 삭제하고 초기 상태로 되돌릴까요?')){data=structuredClone(seed);resetAssetEditor();resetDividendEditor();resetWatchEditor();loadSimulationFields();save()}};
 
 // Monthly history lives in the original data object and backup file.
 function validMonth(m){return typeof m==='string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(m)}
@@ -386,6 +495,7 @@ function normalizeData(x){
  result.dividends=Array.isArray(x.dividends)?x.dividends.filter(d=>d&&typeof d.id==='string'&&typeof d.name==='string'&&typeof d.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&Number.isFinite(d.amount)&&d.amount>0):[];
  const q=x.simulation||{};
  result.simulation={principal:Number.isFinite(q.principal)&&q.principal>=0?q.principal:0,monthly:Number.isFinite(q.monthly)&&q.monthly>=0?q.monthly:0,rate:Number.isFinite(q.rate)&&q.rate>-100&&q.rate<=100?q.rate:7};
+ result.investment=normalizeInvestment(x.investment);
  return result;
 }
 function formatMoney(v){
@@ -456,6 +566,182 @@ el('disablePin').onclick=async()=>{if(pinBusy||!pinRecord)return;pinBusy=true;tr
 
 document.getElementById('tradeDate').value=localDate();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-loadSimulationFields();el('divDate').value=localDate();render();initPin();
+// Version 1.4: all new records live alongside the original 1.x data.
+function freshInvestment(){return {plans:[],scenarios:[],riskClasses:[],riskTargets:null,watch:[]}}
+function finiteAmount(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER}
+function positiveAmount(v){return finiteAmount(v)&&v>0}
+function validRiskTargets(v){return v&&['risk','safe','other'].every(k=>finiteAmount(v[k])&&v[k]<=100)&&Math.abs(v.risk+v.safe+v.other-100)<0.00001}
+function validScenario(v){return v&&[v.low,v.mid,v.high].every(finiteAmount)&&v.low<=v.mid&&v.mid<=v.high}
+function normalizeInvestment(x){
+ const q=x&&typeof x==='object'?x:{},r=freshInvestment();
+ const arr=(v,f)=>Array.isArray(v)?v.filter(f):[];
+ r.plans=arr(q.plans,p=>p&&typeof p.stockId==='string'&&typeof p.name==='string'&&validMonth(p.start)&&p.start<='2030-12'&&positiveAmount(p.monthly)&&positiveAmount(p.goal));
+ r.scenarios=arr(q.scenarios,p=>p&&typeof p.stockId==='string'&&validScenario(p));
+ r.riskClasses=arr(q.riskClasses,p=>p&&typeof p.key==='string'&&['risk','safe','other'].includes(p.group));
+ r.riskTargets=validRiskTargets(q.riskTargets)?q.riskTargets:null;
+ r.watch=arr(q.watch,p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&p.name.trim()&&['price','buy','target'].every(k=>p[k]===null||finiteAmount(p[k])));
+ return r;
+}
+function investment(){return data.investment}
+function amountField(id,optional=false){const v=el(id).value.trim();if(!v)return optional?null:NaN;const n=num(v);return finiteAmount(n)?n:NaN}
+function optionList(id,items,empty='등록된 종목 없음'){
+ const e=el(id),prev=e.value;
+ e.innerHTML=items.length?items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join(''):'<option value="">'+esc(empty)+'</option>';
+ e.value=items.some(x=>x.id===prev)?prev:items.length?items[0].id:'';
+ return e.value;
+}
+function metricMarkup(label,value){return '<div><span class="small">'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
+function pctText(v){return Number.isFinite(v)?v.toFixed(1)+'%':'—'}
+function signedPct(v){return Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1)+'%':'—'}
+function progressMarkup(label,actual,target){
+ const rate=target>0?actual/target*100:0;
+ return '<div class="inv-progress"><div class="row"><span>'+esc(label)+'</span><b>'+won(actual)+' / '+won(target)+' · '+pctText(rate)+'</b></div><div class="bar"><span style="width:'+Math.min(100,Math.max(0,rate))+'%"></span></div></div>';
+}
+function heldPositions(){return data.stocks.filter(s=>s.qty>0)}
+function pricedPositions(){return heldPositions().filter(s=>s.price>0)}
+function renderInvestStocks(){
+ const held=heldPositions(),priced=pricedPositions(),stockValue=priced.reduce((a,s)=>a+s.qty*s.price,0),cost=priced.reduce((a,s)=>a+s.qty*s.avg,0),profit=stockValue-cost;
+ setMetric('invProfit',priced.length?signedWon(profit):'—',profit);
+ setMetric('invReturn',cost>0?signedPct(profit/cost*100):'—',profit);
+ el('invCoverage').textContent='시세 입력 '+priced.length+' / '+held.length+'개 종목'+(held.length>priced.length?' · 미입력 종목은 평가 및 순위에서 제외':'');
+ const sort=el('invSort').value;
+ function rank(s){if(!(s.price>0))return -Infinity;return sort==='value'?s.qty*s.price:sort==='profit'?s.qty*(s.price-s.avg):s.avg>0?(s.price/s.avg-1):-Infinity}
+ const sorted=held.slice().sort((a,b)=>rank(b)-rank(a)||a.name.localeCompare(b.name,'ko'));
+ let idx=0;
+ el('invStockList').innerHTML=sorted.map(s=>{
+  const known=s.price>0,value=known?s.qty*s.price:0,pnl=known?s.qty*(s.price-s.avg):null,rate=known&&s.avg>0?pnl/(s.qty*s.avg)*100:null;
+  const weight=known&&stockValue>0?value/stockValue*100:null,reach=known&&s.target>0?s.price/s.target*100:null;
+  const pos=pnl===null?'':pnl>=0?'pos':'neg';
+  return '<div class="invest-entry"><div class="row"><b class="inv-title">'+(known?++idx+'. ':'')+esc(s.name)+'</b><b class="'+pos+'">'+(rate===null?'—':signedPct(rate))+'</b></div><div class="small">'+s.qty.toLocaleString('ko-KR')+'주 · '+(known?'현재가 '+won(s.price):'현재가 미입력')+'</div><div class="inv-grid">'+metricMarkup('매입원금',won(s.qty*s.avg))+metricMarkup('평가금액',known?won(value):'—')+metricMarkup('평가손익',pnl===null?'—':signedWon(pnl))+metricMarkup('주식 평가 비중',weight===null?'—':pctText(weight))+metricMarkup('목표주가',s.target>0?won(s.target):'미설정')+metricMarkup('목표가 도달률',reach===null?'—':pctText(reach))+'</div></div>';
+ }).join('')||'<p class="empty">보유 종목이 없습니다.</p>';
+}
+el('invSort').onchange=renderInvestStocks;
+// Recurring purchase plans use recorded buy trades, never duplicate holdings.
+function planFor(id){return investment().plans.find(p=>p.stockId===id)}
+function loadPlanFields(){
+ const id=el('planStock').value,p=planFor(id);
+ el('planStart').value=p?p.start:localMonth();el('planMonthly').value=p?formatMoney(p.monthly):'';el('planGoal').value=p?formatMoney(p.goal):'';
+ el('deletePlan').classList.toggle('hidden',!p);el('planStatus').textContent='';
+}
+el('planStock').onchange=loadPlanFields;
+el('savePlan').onclick=()=>{
+ const id=el('planStock').value,s=data.stocks.find(s=>s.id===id),existing=planFor(id),start=el('planStart').value,monthly=amountField('planMonthly'),goal=amountField('planGoal');
+ if((!s&&!existing)||!validMonth(start)||start>'2030-12'||!positiveAmount(monthly)||!positiveAmount(goal))return alert('종목, 시작 월(2030년 12월 이전), 월 목표 및 누적 목표를 확인하세요.');
+ const record={stockId:id,name:s?s.name:existing.name,start,monthly,goal};investment().plans=investment().plans.filter(p=>p.stockId!==id);investment().plans.push(record);save();el('planStatus').textContent='적립식 목표를 저장했습니다.';
+};
+el('deletePlan').onclick=()=>{const id=el('planStock').value;if(planFor(id)&&confirm('이 종목의 적립식 목표를 삭제할까요? 매수 거래는 유지됩니다.')){investment().plans=investment().plans.filter(p=>p.stockId!==id);save();el('planStatus').textContent='목표를 삭제했습니다.'}};
+function planBuys(p){return data.trades.filter(t=>t.stockId===p.stockId&&t.type==='매수'&&typeof t.date==='string'&&t.date.slice(0,7)>=p.start&&t.date.slice(0,7)<='2030-12'&&t.date<=localDate())}
+function buyAmount(t){return t.qty*t.price+(Number.isFinite(t.fee)?t.fee:0)}
+function renderPlans(){
+ const plans=investment().plans,years=new Set([localMonth().slice(0,4)]);
+ for(const p of plans){years.add(p.start.slice(0,4));for(const t of planBuys(p))years.add(t.date.slice(0,4))}
+ // Year selector includes each elapsed year in the plan through today/2030.
+ const thisYear=Math.min(2030,Number(localMonth().slice(0,4)));
+ for(const p of plans){const start=Math.max(1900,Number(p.start.slice(0,4)));for(let y=start;y<=thisYear;y++)years.add(String(y))}
+ const prev=el('planYear').value,items=[...years].sort().reverse().map(y=>({id:y,name:y+'년'}));optionList('planYear',items);
+ if(years.has(prev))el('planYear').value=prev;else if(years.has(localMonth().slice(0,4)))el('planYear').value=localMonth().slice(0,4);
+ const chosen=el('planYear').value;
+ el('planList').innerHTML=plans.map(p=>{
+  const buys=planBuys(p),total=buys.reduce((a,t)=>a+buyAmount(t),0),month=localMonth(),active=month>=p.start&&month<='2030-12';
+  const monthly=buys.filter(t=>t.date.slice(0,7)===month).reduce((a,t)=>a+buyAmount(t),0);
+  const annual=buys.filter(t=>t.date.slice(0,4)===chosen).reduce((a,t)=>a+buyAmount(t),0);
+  const by=Array.from({length:12},(_,i)=>{const key=chosen+'-'+String(i+1).padStart(2,'0'),amount=buys.filter(t=>t.date.slice(0,7)===key).reduce((a,t)=>a+buyAmount(t),0);const applicable=key>=p.start&&key<='2030-12'&&key<=month;return '<div class="div-month-row"><span>'+(i+1)+'월</span><div class="bar"><span style="width:'+(applicable?Math.min(100,amount/p.monthly*100):0)+'%"></span></div><b>'+ (applicable?won(amount):'—')+'</b></div>'}).join('');
+  return '<div class="invest-entry"><div class="row"><b class="inv-title">'+esc(p.name)+'</b><span class="small">'+esc(p.start)+' ~ 2030-12</span></div>'+ (active?progressMarkup('이번 달 매수',monthly,p.monthly):'<p class="small">현재 월은 목표 기간 밖입니다.</p>')+progressMarkup('누적 매수',total,p.goal)+'<div class="inv-grid">'+metricMarkup('남은 누적 목표',won(Math.max(0,p.goal-total)))+metricMarkup(chosen+'년 매수합계',won(annual))+'</div><details class="month-plan"><summary>'+chosen+'년 월별 매수 기록</summary>'+by+'</details></div>';
+ }).join('')||'<p class="empty">등록된 적립식 투자 목표가 없습니다.</p>';
+}
+el('planYear').onchange=renderPlans;
+// Scenario values are user-supplied prices, with explicit coverage.
+function scenarioFor(id){return investment().scenarios.find(p=>p.stockId===id)}
+function loadScenarioFields(){
+ const p=scenarioFor(el('scenarioStock').value);
+ for(const [id,key] of [['scenarioLow','low'],['scenarioMid','mid'],['scenarioHigh','high']])el(id).value=p?formatMoney(p[key]):'';
+ el('deleteScenario').classList.toggle('hidden',!p);el('scenarioStatus').textContent='';renderScenarioPreview();
+}
+el('scenarioStock').onchange=loadScenarioFields;
+function scenarioFromFields(){return {stockId:el('scenarioStock').value,low:amountField('scenarioLow'),mid:amountField('scenarioMid'),high:amountField('scenarioHigh')}}
+function scenarioCard(label,price,value,cost){
+ const pnl=value-cost;return '<div class="inv-scenario"><div class="scenario-line"><span class="small">'+esc(label)+'</span>'+(price===null?'':'<span class="small">주가 '+won(price)+'</span>')+'</div><b>'+won(value)+'</b><span class="'+(pnl>=0?'pos':'neg')+' small">예상 손익 '+signedWon(pnl)+(cost>0?' ('+signedPct(pnl/cost*100)+')':'')+'</span></div>';
+}
+function renderScenarioPreview(){
+ const s=data.stocks.find(s=>s.id===el('scenarioStock').value),p=scenarioFromFields();
+ if(!s||!validScenario(p)){el('scenarioPreview').innerHTML='';return}
+ const cost=s.qty*s.avg;
+ el('scenarioPreview').innerHTML=['low','mid','high'].map((k,i)=>scenarioCard(['비관','기준','낙관'][i],p[k],s.qty*p[k],cost)).join('');
+}
+for(const id of ['scenarioLow','scenarioMid','scenarioHigh'])el(id).addEventListener('input',renderScenarioPreview);
+el('saveScenario').onclick=()=>{const p=scenarioFromFields();if(!data.stocks.some(s=>s.id===p.stockId)||!validScenario(p))return alert('세 가지 주가를 모두 입력하고 비관 ≤ 기준 ≤ 낙관 순서를 확인하세요.');investment().scenarios=investment().scenarios.filter(s=>s.stockId!==p.stockId);investment().scenarios.push(p);save();el('scenarioStatus').textContent='시나리오를 저장했습니다.'};
+el('deleteScenario').onclick=()=>{const id=el('scenarioStock').value;if(scenarioFor(id)&&confirm('선택한 시나리오를 삭제할까요?')){investment().scenarios=investment().scenarios.filter(p=>p.stockId!==id);save();el('scenarioStatus').textContent='시나리오를 삭제했습니다.'}};
+function renderScenarioTotals(){
+ const held=heldPositions(),configured=held.map(s=>({s,p:scenarioFor(s.id)})).filter(x=>x.p),cost=configured.reduce((a,x)=>a+x.s.qty*x.s.avg,0);
+ el('scenarioTotals').innerHTML='<p class="chart-note">설정된 보유 종목 '+configured.length+' / '+held.length+'개'+(configured.length<held.length?' · 미설정 종목 제외(부분 합계)':'')+' · 매입원금 '+won(cost)+'</p>'+(configured.length?['low','mid','high'].map((k,i)=>scenarioCard(['비관','기준','낙관'][i],null,configured.reduce((a,x)=>a+x.s.qty*x.p[k],0),cost)).join(''):'<p class="empty">저장된 시나리오가 없습니다.</p>');
+ el('scenarioList').innerHTML=configured.map(({s,p})=>'<details class="month-plan"><summary>'+esc(s.name)+' · '+s.qty.toLocaleString('ko-KR')+'주</summary>'+['low','mid','high'].map((k,i)=>scenarioCard(['비관','기준','낙관'][i],p[k],s.qty*p[k],s.qty*s.avg)).join('')+'</details>').join('');
+}
+// Risk buckets are configurable, not financial risk scores.
+function riskLabel(k){return {risk:'위험자산',safe:'상대적 안정자산',other:'기타·미분류'}[k]}
+function riskColor(k){return {risk:'#1b7950',safe:'#457dba',other:'#dd9b38'}[k]}
+function defaultRisk(a){if(a.kind==='stock'||['해외주식','국내주식','국내ETF','해외ETF'].includes(a.category))return 'risk';if(['현금','예금·적금'].includes(a.category))return 'safe';return 'other'}
+function riskItems(){
+ return [...heldPositions().map(s=>({id:'stock:'+s.id,name:s.name,kind:'stock',amount:s.price>0?s.price*s.qty:0,missing:!(s.price>0)})),...data.assets.filter(a=>a.kind==='asset').map(a=>({id:'asset:'+a.id,name:a.name+' · '+a.category,kind:'asset',category:a.category,amount:a.amount,missing:false}))];
+}
+function riskGroup(a){return investment().riskClasses.find(c=>c.key===a.id)?.group||defaultRisk(a)}
+function loadRiskClass(){const i=riskItems().find(a=>a.id===el('riskItem').value);el('riskClass').value=i?riskGroup(i):'other'}
+el('riskItem').onchange=loadRiskClass;
+el('saveRiskClass').onclick=()=>{const key=el('riskItem').value,group=el('riskClass').value;if(!riskItems().some(i=>i.id===key)||!['risk','safe','other'].includes(group))return alert('자산과 분류를 선택하세요.');investment().riskClasses=investment().riskClasses.filter(c=>c.key!==key);investment().riskClasses.push({key,group});save();el('riskStatus').textContent='분류를 저장했습니다.'};
+el('resetRiskClass').onclick=()=>{const key=el('riskItem').value;if(!key)return;investment().riskClasses=investment().riskClasses.filter(c=>c.key!==key);save();el('riskStatus').textContent='기본 분류로 변경했습니다.'};
+function loadRiskTargets(){const t=investment().riskTargets;for(const [id,k] of [['riskTargetRisk','risk'],['riskTargetSafe','safe'],['riskTargetOther','other']])el(id).value=t?String(t[k]):''}
+el('saveRiskTargets').onclick=()=>{const fields=['riskTargetRisk','riskTargetSafe','riskTargetOther'];if(fields.some(id=>el(id).value.trim()===''))return alert('세 비중을 모두 입력하세요.');const t={risk:Number(el(fields[0]).value),safe:Number(el(fields[1]).value),other:Number(el(fields[2]).value)};if(!validRiskTargets(t))return alert('각 비중은 0~100이며 세 비중의 합은 100이어야 합니다.');investment().riskTargets=t;save();el('riskStatus').textContent='목표 배분을 저장했습니다.'};
+el('clearRiskTargets').onclick=()=>{if(investment().riskTargets&&confirm('저장한 목표 배분을 삭제할까요?')){investment().riskTargets=null;loadRiskTargets();save();el('riskStatus').textContent='목표 배분을 삭제했습니다.'}};
+function riskSummary(){
+ const items=riskItems(),amounts={risk:0,safe:0,other:0};
+ for(const a of items)amounts[riskGroup(a)]+=a.amount;
+ const total=Object.values(amounts).reduce((a,b)=>a+b,0),missing=items.filter(a=>a.missing).length;
+ return {items,amounts,total,missing};
+}
+function renderRisk(){
+ const {items,amounts,total,missing}=riskSummary(),keys=['risk','safe','other'],priced=pricedPositions().slice().sort((a,b)=>b.qty*b.price-a.qty*a.price),top=priced[0],stockValue=priced.reduce((a,s)=>a+s.qty*s.price,0);
+ el('riskTopPct').textContent=top&&stockValue>0?pctText(top.qty*top.price/stockValue*100):'—';el('riskTopName').textContent=top?top.name:'—';
+ el('riskConcentration').textContent=top?'시세 입력 주식 내 비중 기준 · '+top.name+'의 총자산 내 비중 '+pctText(total>0?top.qty*top.price/total*100:NaN):'평가금액이 있는 보유 종목이 없습니다.';
+ el('riskWarning').classList.toggle('hidden',!missing);el('riskWarning').textContent=missing?'현재가 미입력 '+missing+'개 종목은 비중 계산에서 제외됐습니다. 가격을 입력할 때까지 리밸런싱 차액을 표시하지 않습니다.':'';
+ el('riskAllocation').innerHTML='<div class="risk-strip" aria-label="자산분류별 비중">'+keys.map(k=>'<span style="width:'+(total>0?amounts[k]/total*100:0)+'%;background:'+riskColor(k)+'"></span>').join('')+'</div>'+keys.map(k=>'<div class="risk-row"><span class="risk-dot" style="background:'+riskColor(k)+'"></span><div><b>'+riskLabel(k)+'</b><div class="small">'+won(amounts[k])+'</div></div><b>'+pctText(total>0?amounts[k]/total*100:NaN)+'</b></div>').join('');
+ optionList('riskItem',items.map(a=>({id:a.id,name:a.name})), '등록된 자산 없음');loadRiskClass();loadRiskTargets();
+ const targets=investment().riskTargets;
+ el('riskRebalance').innerHTML=!targets?'<p class="empty">목표 배분을 직접 입력해 주세요.</p>':missing||total<=0?'<p class="notice">모든 보유 종목의 현재가와 자산금액을 확인하면 목표 차액을 계산합니다.</p>':keys.map(k=>{const target=total*targets[k]/100,diff=target-amounts[k];return '<div class="invest-entry"><div class="row"><b>'+riskLabel(k)+'</b><b>'+pctText(targets[k])+'</b></div><div class="inv-grid">'+metricMarkup('현재금액',won(amounts[k]))+metricMarkup('목표금액',won(target))+'</div><p class="small">'+(Math.abs(diff)<.5?'목표 충족':diff>0?'늘릴 금액 '+won(diff):'줄일 금액 '+won(-diff))+'</p></div>'}).join('');
+}
+// Watchlist is separate from actual accounting.
+let watchEditing=null;
+function resetWatchEditor(){watchEditing=null;for(const id of ['watchName','watchCode','watchPrice','watchBuy','watchTarget','watchMemo'])el(id).value='';el('watchDate').value=localDate();el('saveWatch').textContent='관심종목 저장';el('cancelWatch').classList.add('hidden');el('watchStatus').textContent=''}
+el('cancelWatch').onclick=resetWatchEditor;
+el('saveWatch').onclick=()=>{
+ const name=el('watchName').value.trim(),code=el('watchCode').value.trim(),price=amountField('watchPrice',true),buy=amountField('watchBuy',true),target=amountField('watchTarget',true),date=el('watchDate').value,memo=el('watchMemo').value.trim();
+ if(!name||[price,buy,target].some(v=>v!==null&&!positiveAmount(v))||(price!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(date)))return alert('종목명, 금액 및 기준일을 확인해 주세요.');
+ if(investment().watch.some(w=>w.id!==watchEditing&&((code&&w.code===code)||w.name===name)))return alert('이미 등록된 관심종목입니다.');
+ const record={id:watchEditing||crypto.randomUUID(),name,code,price,buy,target,date:price===null?'':date,memo,updated:Date.now()};
+ investment().watch=investment().watch.filter(w=>w.id!==record.id);investment().watch.push(record);save();resetWatchEditor();el('watchStatus').textContent='관심종목을 저장했습니다.';
+};
+function watchGap(w){return w.price>0&&w.buy>0?(w.price-w.buy)/w.buy*100:null}
+function renderWatch(){
+ const list=investment().watch.slice(),sort=el('watchSort').value;
+ list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'ko'):sort==='gap'?(watchGap(a)===null?Infinity:Math.abs(watchGap(a)))-(watchGap(b)===null?Infinity:Math.abs(watchGap(b))):(b.updated||0)-(a.updated||0));
+ el('watchList').innerHTML=list.map(w=>{
+  const gap=watchGap(w),up=w.price>0&&w.target>0?(w.target/w.price-1)*100:null;
+  return '<div class="invest-entry"><div class="row"><b class="inv-title">'+esc(w.name)+(w.code?' · '+esc(w.code):'')+'</b>'+(gap!==null&&gap<=0?'<span class="watch-state">희망 매수가 이하</span>':'')+'</div><div class="small">'+(w.date?'현재가 기준 '+esc(w.date):'현재가 미입력')+'</div><div class="inv-grid">'+metricMarkup('현재가',w.price>0?won(w.price):'—')+metricMarkup('희망 매수가',w.buy>0?won(w.buy):'—')+metricMarkup('희망가 대비 차이',gap===null?'—':signedWon(w.price-w.buy)+' ('+signedPct(gap)+')')+metricMarkup('목표주가',w.target>0?won(w.target):'—')+metricMarkup('현재가 대비 목표 수익률',up===null?'—':signedPct(up))+'</div>'+(w.memo?'<p class="watch-memo">'+esc(w.memo)+'</p>':'')+'<div class="entry-actions" style="margin-top:10px"><button data-edit-watch="'+esc(w.id)+'">수정</button><button class="danger" data-delete-watch="'+esc(w.id)+'">삭제</button></div></div>';
+ }).join('')||'<p class="empty">관심종목이 없습니다.</p>';
+}
+el('watchSort').onchange=renderWatch;
+el('watchList').addEventListener('click',e=>{
+ const id=e.target.dataset.editWatch,del=e.target.dataset.deleteWatch;
+ if(id){const w=investment().watch.find(w=>w.id===id);if(!w)return;watchEditing=id;el('watchName').value=w.name;el('watchCode').value=w.code||'';el('watchPrice').value=formatMoney(w.price);el('watchBuy').value=formatMoney(w.buy);el('watchTarget').value=formatMoney(w.target);el('watchDate').value=w.date||localDate();el('watchMemo').value=w.memo||'';el('saveWatch').textContent='변경사항 저장';el('cancelWatch').classList.remove('hidden');el('watchEditor').scrollIntoView({behavior:'smooth',block:'start'})}
+ if(del&&confirm('관심종목을 삭제할까요?')){investment().watch=investment().watch.filter(w=>w.id!==del);if(watchEditing===del)resetWatchEditor();save()}
+});
+function renderInvestment(){
+ renderInvestStocks();
+ const stocks=data.stocks.map(s=>({id:s.id,name:s.name})),planStocks=[...stocks];
+ for(const p of investment().plans)if(!planStocks.some(s=>s.id===p.stockId))planStocks.push({id:p.stockId,name:p.name+' (보유 목록 없음)'});
+ optionList('planStock',planStocks);loadPlanFields();renderPlans();
+ optionList('scenarioStock',stocks);loadScenarioFields();renderScenarioTotals();
+ renderRisk();renderWatch();
+}
+
+loadSimulationFields();el('divDate').value=localDate();resetWatchEditor();render();initPin();
 </script>
 </body></html>
