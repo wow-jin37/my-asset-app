@@ -111,7 +111,7 @@ textarea:focus{outline:2px solid #398b66;outline-offset:2px}
 .watch-state{padding:6px 9px;font-size:11px;background:#edf4ef;color:#16633e;border-radius:20px;font-weight:700}
 .watch-memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted);background:#f4f6f4;padding:10px;border-radius:8px;margin:10px 0}
 
-/* Version 1.5 */
+/* Version 1.6 */
 .quote-check{display:flex;gap:8px;align-items:center;padding:9px 0;font-size:13px;line-height:1.45}
 .quote-check input{width:20px;height:20px;flex-shrink:0;accent-color:var(--green)}
 .quote-code-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
@@ -122,7 +122,7 @@ button:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
-<header><div class="header-row"><div><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.5</div></div><button id="lockNow" class="lock-button hidden">잠금</button></div></header>
+<header><div class="header-row"><div><div class="brand">MY ASSET</div><div class="sub">PERSONAL WEALTH MANAGER · 1.6</div></div><button id="lockNow" class="lock-button hidden">잠금</button></div></header>
 <section id="lockScreen" class="wrap hidden"><div class="card lock-card"><h2>MY ASSET 잠금</h2><p class="small">설정한 PIN을 입력하세요.</p><form id="unlockForm"><input id="unlockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN" placeholder="••••"><button class="primary full" type="submit">잠금 해제</button></form><p class="small" id="lockMessage" role="status"></p><p class="chart-note">PIN을 잊은 경우 기존 백업 없이는 데이터 복구가 어려울 수 있습니다.</p></div></section>
 <main class="wrap hidden" id="appMain">
 <section class="hero">
@@ -143,9 +143,10 @@ button:disabled{opacity:.55;cursor:default}
   <button class="primary full" id="refreshAllQuotes">보유·관심종목 전체 시세 갱신</button>
   <p id="quoteStatus" class="analysis-status" role="status"></p>
   <p id="quoteCoverage" class="chart-note"></p>
-  <p class="chart-note">KIS 공식 시세 조회 전용 · 실제 체결 시각이 아닌 조회 시각을 표시합니다. 휴장 중에는 마지막 시세가 반환될 수 있습니다. 조회 실패 시 기존 가격은 그대로 유지합니다.</p>
+  <p class="chart-note">KIS · 나무 PLUG · N2 PLUG 공식 시세 조회 전용 (KRX) · 실제 체결 시각이 아닌 조회 시각을 표시합니다. 휴장 중에는 마지막 시세가 반환될 수 있습니다. 조회 실패 시 기존 가격은 그대로 유지합니다.</p>
   <details id="quoteSettings" class="month-plan"><summary>시세 서버 연결 설정</summary>
    <p class="small">별도로 배포한 본인 전용 HTTPS 시세 서버를 연결합니다. 증권사 앱키와 앱시크릿은 서버에만 설정하세요.</p>
+   <div class="field"><label for="quoteProvider">시세 제공 증권사</label><select id="quoteProvider"><option value="KIS">한국투자증권 KIS</option><option value="NAMUH">NH투자증권 나무 PLUG</option><option value="N2">NH투자증권 N2 PLUG</option></select></div>
    <div class="field"><label for="quoteUrl">시세 서버 주소 (HTTPS)</label><input id="quoteUrl" type="url" placeholder="https://나의-서버.onrender.com" autocomplete="off" autocapitalize="none"></div>
    <div class="field"><label for="quotePassword">시세 서버 연결 암호</label><input id="quotePassword" type="password" autocomplete="off" placeholder="서버에 설정한 별도 연결 암호"></div>
    <label class="quote-check"><input id="quoteRemember" type="checkbox">이 기기에 연결 암호 기억 (암호화하지 않음)</label>
@@ -744,7 +745,7 @@ el('saveWatch').onclick=()=>{
  if(!name||[price,buy,target].some(v=>v!==null&&!positiveAmount(v))||(price!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(date)))return alert('종목명, 금액 및 기준일을 확인해 주세요.');
  if(investment().watch.some(w=>w.id!==watchEditing&&((code&&w.code===code)||w.name===name)))return alert('이미 등록된 관심종목입니다.');
  const old=investment().watch.find(w=>w.id===watchEditing);
- if(old&&old.code!==code&&old.quoteMeta?.source==='KIS'&&old.price===price)return alert('종목코드를 바꾸려면 기존 자동 조회 가격을 지우거나 새 가격을 입력하세요.');
+ if(old&&old.code!==code&&isQuoteProvider(old.quoteMeta?.source)&&old.price===price)return alert('종목코드를 바꾸려면 기존 자동 조회 가격을 지우거나 새 가격을 입력하세요.');
  const record={id:watchEditing||crypto.randomUUID(),name,code,price,buy,target,date:price===null?'':date,memo,updated:Date.now()};
  if(old&&old.code===code&&old.price===price&&old.date===date&&old.quoteMeta)record.quoteMeta=old.quoteMeta;
  investment().watch=investment().watch.filter(w=>w.id!==record.id);investment().watch.push(record);save();resetWatchEditor();el('watchStatus').textContent='관심종목을 저장했습니다.';
@@ -755,7 +756,7 @@ function renderWatch(){
  list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'ko'):sort==='gap'?(watchGap(a)===null?Infinity:Math.abs(watchGap(a)))-(watchGap(b)===null?Infinity:Math.abs(watchGap(b))):(b.updated||0)-(a.updated||0));
  el('watchList').innerHTML=list.map(w=>{
   const gap=watchGap(w),up=w.price>0&&w.target>0?(w.target/w.price-1)*100:null;
-  return '<div class="invest-entry"><div class="row"><b class="inv-title">'+esc(w.name)+(w.code?' · '+esc(w.code):'')+'</b>'+(gap!==null&&gap<=0?'<span class="watch-state">희망 매수가 이하</span>':'')+'</div><div class="small">'+(w.quoteMeta?.source==='KIS'?esc(quoteInfo(w)):w.date?'직접 입력 기준 '+esc(w.date):'현재가 미입력')+'</div><div class="inv-grid">'+metricMarkup('현재가',w.price>0?won(w.price):'—')+metricMarkup('희망 매수가',w.buy>0?won(w.buy):'—')+metricMarkup('희망가 대비 차이',gap===null?'—':signedWon(w.price-w.buy)+' ('+signedPct(gap)+')')+metricMarkup('목표주가',w.target>0?won(w.target):'—')+metricMarkup('현재가 대비 목표 수익률',up===null?'—':signedPct(up))+'</div>'+(w.memo?'<p class="watch-memo">'+esc(w.memo)+'</p>':'')+'<div class="entry-actions" style="margin-top:10px"><button data-edit-watch="'+esc(w.id)+'">수정</button><button class="danger" data-delete-watch="'+esc(w.id)+'">삭제</button></div></div>';
+  return '<div class="invest-entry"><div class="row"><b class="inv-title">'+esc(w.name)+(w.code?' · '+esc(w.code):'')+'</b>'+(gap!==null&&gap<=0?'<span class="watch-state">희망 매수가 이하</span>':'')+'</div><div class="small">'+(isQuoteProvider(w.quoteMeta?.source)?esc(quoteInfo(w)):w.date?'직접 입력 기준 '+esc(w.date):'현재가 미입력')+'</div><div class="inv-grid">'+metricMarkup('현재가',w.price>0?won(w.price):'—')+metricMarkup('희망 매수가',w.buy>0?won(w.buy):'—')+metricMarkup('희망가 대비 차이',gap===null?'—':signedWon(w.price-w.buy)+' ('+signedPct(gap)+')')+metricMarkup('목표주가',w.target>0?won(w.target):'—')+metricMarkup('현재가 대비 목표 수익률',up===null?'—':signedPct(up))+'</div>'+(w.memo?'<p class="watch-memo">'+esc(w.memo)+'</p>':'')+'<div class="entry-actions" style="margin-top:10px"><button data-edit-watch="'+esc(w.id)+'">수정</button><button class="danger" data-delete-watch="'+esc(w.id)+'">삭제</button></div></div>';
  }).join('')||'<p class="empty">관심종목이 없습니다.</p>';
 }
 el('watchSort').onchange=renderWatch;
@@ -773,13 +774,17 @@ function renderInvestment(){
  renderRisk();renderWatch();
 }
 
-// 1.5: authenticated quote-only connection. No brokerage credentials in the browser.
+// 1.6: authenticated quote-only connection. No brokerage credentials in the browser.
 const QUOTE_KEY='myasset_quote_config_v1';
+const QUOTE_NAMES=Object.freeze({KIS:'KIS',NAMUH:'나무 PLUG',N2:'N2 PLUG'});
+function isQuoteProvider(v){return typeof v==='string'&&Object.prototype.hasOwnProperty.call(QUOTE_NAMES,v)}
+function quoteProvider(v){return isQuoteProvider(v)?v:'KIS'}
+function quoteName(v){return QUOTE_NAMES[quoteProvider(v)]}
 function validQuoteCode(v){return typeof v==='string'&&/^\d{6}$/.test(v)}
 function quoteOrigin(v){try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/'?u.origin:null}catch{return null}}
 function loadQuoteConfig(){
- try{const q=JSON.parse(localStorage.getItem(QUOTE_KEY));if(q&&quoteOrigin(q.url))return {url:quoteOrigin(q.url),token:typeof q.token==='string'&&q.token.length>=24?q.token:'',remember:q.remember===true,auto:q.auto===true}}catch{}
- return {url:'',token:'',remember:false,auto:false};
+ try{const q=JSON.parse(localStorage.getItem(QUOTE_KEY));if(q&&quoteOrigin(q.url))return {url:quoteOrigin(q.url),token:typeof q.token==='string'&&q.token.length>=24?q.token:'',remember:q.remember===true,auto:q.auto===true,provider:quoteProvider(q.provider)}}catch{}
+ return {url:'',token:'',remember:false,auto:false,provider:'KIS'};
 }
 let quoteConfig=loadQuoteConfig(),quoteBusy=false,quoteLastAttempt=0,quoteUiVersion=0,quoteMessage='',quoteRevision=0;
 function quoteReady(){return !!quoteConfig.url&&quoteConfig.token.length>=24}
@@ -788,9 +793,9 @@ function quoteDate(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))retur
 function quoteInfo(item){
  if(!(item.price>0))return '현재가 미입력';
  const q=item.quoteMeta;
- if(q&&q.source==='KIS'){
+ if(q&&isQuoteProvider(q.source)){
   const ch=Number.isFinite(q.changeRate)?' · 전일 대비 '+signedPct(q.changeRate):'';
-  return 'KIS 조회 '+(quoteTime(q.fetchedAt)||'시각 미확인')+ch;
+  return quoteName(q.source)+' 조회 '+(quoteTime(q.fetchedAt)||'시각 미확인')+ch;
  }
  if(q&&q.source==='manual')return '직접 입력 · '+(quoteTime(q.fetchedAt)||'');
  return '직접 입력 또는 기존 저장 가격';
@@ -801,38 +806,38 @@ function quoteEntries(scope='all'){
  return [...a,...b].filter(x=>validQuoteCode(x.item.code));
 }
 function renderQuoteUI(){
- el('quoteConnectionState').textContent=quoteReady()?'연결 설정됨':quoteConfig.url?'암호 입력 필요':'미연결';
+ el('quoteConnectionState').textContent=quoteReady()?quoteName(quoteConfig.provider)+' 설정됨':quoteConfig.url?'암호 입력 필요':'미연결';
  const holdings=data.stocks.filter(s=>s.qty>0),w=investment().watch;
  el('quoteCoverage').textContent='코드 등록: 보유 '+holdings.filter(s=>validQuoteCode(s.code)).length+'/'+holdings.length+'개 · 관심 '+w.filter(s=>validQuoteCode(s.code)).length+'/'+w.length+'개. 국내 종목 6자리 코드만 조회합니다.';
- el('refreshAllQuotes').disabled=quoteBusy;el('refreshWatchQuotes').disabled=quoteBusy;el('testQuote').disabled=quoteBusy;el('saveQuoteConfig').disabled=quoteBusy;el('disconnectQuote').disabled=quoteBusy;
+ el('quoteProvider').disabled=quoteBusy;el('refreshAllQuotes').disabled=quoteBusy;el('refreshWatchQuotes').disabled=quoteBusy;el('testQuote').disabled=quoteBusy;el('saveQuoteConfig').disabled=quoteBusy;el('disconnectQuote').disabled=quoteBusy;
  el('quoteStatus').textContent=quoteMessage;el('watchQuoteStatus').textContent=quoteMessage;
 }
-function loadQuoteFields(){el('quoteUrl').value=quoteConfig.url;el('quotePassword').value=quoteConfig.token;el('quoteRemember').checked=quoteConfig.remember;el('quoteAuto').checked=quoteConfig.auto}
+function loadQuoteFields(){el('quoteProvider').value=quoteProvider(quoteConfig.provider);el('quoteUrl').value=quoteConfig.url;el('quotePassword').value=quoteConfig.token;el('quoteRemember').checked=quoteConfig.remember;el('quoteAuto').checked=quoteConfig.auto}
 function quoteStatus(msg){quoteMessage=msg;renderQuoteUI()}
 el('saveQuoteConfig').onclick=()=>{
  if(quoteBusy)return;
  const url=quoteOrigin(el('quoteUrl').value.trim()),token=el('quotePassword').value;
  if(!url||token.length<24)return alert('HTTPS 서버 주소와 24자 이상 연결 암호를 확인하세요.');
- const next={url,token,remember:!!el('quoteRemember').checked,auto:!!el('quoteAuto').checked};
+ const next={url,token,remember:!!el('quoteRemember').checked,auto:!!el('quoteAuto').checked,provider:quoteProvider(el('quoteProvider').value)};
  // Only the separate gateway password may be remembered by opt-in; not in backups.
  try{localStorage.setItem(QUOTE_KEY,JSON.stringify({...next,token:next.remember?next.token:''}))}catch{return alert('연결 설정을 저장하지 못했습니다.')}
- quoteConfig=next;quoteRevision++;quoteLastAttempt=0;quoteStatus('연결 설정을 저장했습니다. 연결 시험 또는 전체 갱신을 눌러 확인하세요.');
+ quoteConfig=next;quoteRevision++;quoteLastAttempt=0;quoteStatus(quoteName(next.provider)+' 연결 설정을 저장했습니다. 연결 시험 또는 전체 갱신을 눌러 확인하세요.');
 };
-el('disconnectQuote').onclick=()=>{if(quoteBusy)return;if(confirm('시세 연결 설정을 삭제할까요? 기존 주가와 자산 데이터는 유지됩니다.')){localStorage.removeItem(QUOTE_KEY);quoteConfig={url:'',token:'',remember:false,auto:false};quoteRevision++;loadQuoteFields();quoteStatus('연결 설정을 삭제했습니다.')}};
+el('disconnectQuote').onclick=()=>{if(quoteBusy)return;if(confirm('시세 연결 설정을 삭제할까요? 기존 주가와 자산 데이터는 유지됩니다.')){localStorage.removeItem(QUOTE_KEY);quoteConfig={url:'',token:'',remember:false,auto:false,provider:'KIS'};quoteRevision++;loadQuoteFields();quoteStatus('연결 설정을 삭제했습니다.')}};
 function quoteError(code){
- return {AUTH_FAILED:'연결 암호가 일치하지 않습니다.',ORIGIN_DENIED:'서버에 등록한 GitHub 주소를 확인하세요.',BUSY:'서버가 조회 중입니다. 잠시 후 다시 시도하세요.',TOKEN_FAIL:'KIS 앱키·앱시크릿 또는 API 신청 상태를 확인하세요.',TOKEN_WAIT:'KIS 인증 요청 대기 중입니다. 1분 후 다시 시도하세요.',TOKEN_EXPIRED:'KIS 토큰이 만료되었습니다. 잠시 후 다시 시도하세요.',QUOTE_FAIL:'KIS에서 시세를 조회하지 못했습니다.',NO_PRICE:'유효한 시세가 없습니다.',UPSTREAM_HTTP:'KIS 요청이 실패했습니다. 서버 설정과 API 이용 상태를 확인하세요.',UPSTREAM_UNAVAILABLE:'시세 제공처 연결이 지연되거나 실패했습니다.',INVALID_CODES:'국내 종목코드를 확인하세요.'}[code]||'서버 응답을 확인할 수 없습니다.';
+ return {AUTH_FAILED:'연결 암호가 일치하지 않습니다.',ORIGIN_DENIED:'서버에 등록한 GitHub 주소를 확인하세요.',BUSY:'서버가 조회 중입니다. 잠시 후 다시 시도하세요.',TOKEN_FAIL:'선택한 증권사의 앱키·앱시크릿 또는 API 신청 상태를 확인하세요.',TOKEN_WAIT:'증권사 인증 요청 대기 중입니다. 1분 후 다시 시도하세요.',TOKEN_EXPIRED:'증권사 토큰이 만료되었습니다. 잠시 후 다시 시도하세요.',QUOTE_FAIL:'증권사에서 시세를 조회하지 못했습니다.',NO_PRICE:'유효한 시세가 없습니다.',UPSTREAM_HTTP:'증권사 요청이 실패했습니다. 서버 설정과 API 이용 상태를 확인하세요.',UPSTREAM_UNAVAILABLE:'시세 제공처 연결이 지연되거나 실패했습니다.',INVALID_CODES:'국내 종목코드를 확인하세요.',PROVIDER_NOT_CONFIGURED:'선택한 증권사의 앱키·앱시크릿이 시세 서버에 설정되지 않았습니다.',INVALID_PROVIDER:'지원하지 않는 시세 제공처입니다.',RATE_LIMIT:'증권사 조회 한도를 초과했습니다. 잠시 후 다시 시도하세요.'}[code]||'서버 응답을 확인할 수 없습니다.';
 }
 async function requestQuotes(codes,cfg){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),145000);
  try{
-  const r=await fetch(cfg.url+'/quotes',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token},body:JSON.stringify({codes}),cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});
+  const r=await fetch(cfg.url+'/quotes',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token},body:JSON.stringify({codes,provider:quoteProvider(cfg.provider)}),cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});
   let result;try{result=await r.json()}catch{throw new Error('시세 서버가 응답하지 않습니다. 배포 상태를 확인하세요.')}
   if(!r.ok)throw new Error(quoteError(result&&result.error));
-  if(!result||result.source!=='KIS'||!Array.isArray(result.quotes)||!Array.isArray(result.errors))throw new Error('시세 서버 응답 형식이 올바르지 않습니다.');
+  if(!result||result.source!==quoteProvider(cfg.provider)||!Array.isArray(result.quotes)||!Array.isArray(result.errors))throw new Error('시세 서버 응답 형식이 올바르지 않습니다.');
   const validated=[];
   for(const q of result.quotes){
-   if(!q||!codes.includes(q.code)||q.source!=='KIS'||!positiveAmount(q.price)||typeof q.fetchedAt!=='string'||!Number.isFinite(Date.parse(q.fetchedAt))||Date.parse(q.fetchedAt)>Date.now()+300000)continue;
-   validated.push({code:q.code,price:q.price,fetchedAt:q.fetchedAt,source:'KIS',changeRate:Number.isFinite(q.changeRate)?q.changeRate:null});
+   if(!q||!codes.includes(q.code)||q.source!==quoteProvider(cfg.provider)||!positiveAmount(q.price)||typeof q.fetchedAt!=='string'||!Number.isFinite(Date.parse(q.fetchedAt))||Date.parse(q.fetchedAt)>Date.now()+300000)continue;
+   validated.push({code:q.code,price:q.price,fetchedAt:q.fetchedAt,source:q.source,changeRate:Number.isFinite(q.changeRate)?q.changeRate:null});
   }
   return {quotes:validated,errors:result.errors};
  }catch(e){if(e.name==='AbortError')throw new Error('시세 조회 시간이 초과됐습니다. 잠시 후 다시 시도하세요.');if(e instanceof TypeError)throw new Error('시세 서버에 연결할 수 없습니다. HTTPS 주소, 배포 상태, 허용 출처를 확인하세요.');throw e}
@@ -844,7 +849,7 @@ function manualQuote(item){item.quoteMeta={source:'manual',fetchedAt:new Date().
 function saveStockCode(s,code){
  if(code&&!validQuoteCode(code))return alert('국내 종목코드는 숫자 6자리로 입력하세요.');
  if((s.code||'')===code)return;
- if(s.code&&s.quoteMeta&&s.quoteMeta.source==='KIS'&&s.price>0){
+ if(s.code&&s.quoteMeta&&isQuoteProvider(s.quoteMeta.source)&&s.price>0){
   if(!confirm('시세 종목코드를 변경하면 이전 자동 조회 가격을 지웁니다. 계속할까요?'))return;
   s.price=0;delete s.quoteMeta;
  }
@@ -873,8 +878,8 @@ async function refreshQuotes(scope='all',automatic=false){
   for(const s of shots){
    const q=results.get(s.code);if(!q)continue;
    const item=s.kind==='stock'?data.stocks.find(x=>x.id===s.id):investment().watch.find(x=>x.id===s.id);
-   if(!item||item.code!==s.code||item.price!==s.price||item.quoteMeta!==s.meta||item.date!==s.date||(item.quoteMeta?.source==='KIS'&&Date.parse(item.quoteMeta.fetchedAt)>Date.parse(q.fetchedAt))||(s.kind==='watch'&&watchEditing===s.id)){skipped++;continue}
-   item.price=q.price;item.quoteMeta={source:'KIS',fetchedAt:q.fetchedAt,changeRate:q.changeRate};if(s.kind==='watch')item.date=quoteDate(q.fetchedAt);updated++;
+   if(!item||item.code!==s.code||item.price!==s.price||item.quoteMeta!==s.meta||item.date!==s.date||(isQuoteProvider(item.quoteMeta?.source)&&Date.parse(item.quoteMeta.fetchedAt)>Date.parse(q.fetchedAt))||(s.kind==='watch'&&watchEditing===s.id)){skipped++;continue}
+   item.price=q.price;item.quoteMeta={source:q.source,fetchedAt:q.fetchedAt,changeRate:q.changeRate};if(s.kind==='watch')item.date=quoteDate(q.fetchedAt);updated++;
   }
   // If the user is editing another form, persist first and avoid a disruptive re-render.
   if(updated){try{localStorage.setItem(KEY,JSON.stringify(data))}catch{quoteStatus('시세를 불러왔지만 저장 공간 오류로 저장하지 못했습니다.');return}
@@ -892,7 +897,7 @@ el('testQuote').onclick=async()=>{
  if(!quoteReady())return quoteStatus('연결 설정을 먼저 저장하세요.');
  const code=el('quoteTestCode').value.trim()||'005930';
  if(!validQuoteCode(code))return quoteStatus('시험 종목코드는 숫자 6자리입니다.');
- beginQuote();try{const r=await requestQuotes([code],{...quoteConfig});const q=r.quotes.find(q=>q.code===code);quoteStatus(q?'연결 성공 · '+q.code+' '+won(q.price)+' · '+quoteTime(q.fetchedAt)+' 조회 (자산 미변경)':quoteError(r.errors[0]?.error))}catch(e){quoteStatus(e.message)}finally{endQuote()}
+ beginQuote();try{const r=await requestQuotes([code],{...quoteConfig});const q=r.quotes.find(q=>q.code===code);quoteStatus(q?quoteName(q.source)+' 연결 성공 · '+q.code+' '+won(q.price)+' · '+quoteTime(q.fetchedAt)+' 조회 (자산 미변경)':quoteError(r.errors[0]?.error))}catch(e){quoteStatus(e.message)}finally{endQuote()}
 };
 function maybeAutoQuote(){
  if(!quoteConfig.auto||!quoteReady()||quoteBusy||document.hidden||locked||Date.now()-quoteLastAttempt<300000)return;
